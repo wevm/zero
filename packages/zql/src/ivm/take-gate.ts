@@ -1,4 +1,5 @@
 import {assert} from '../../../shared/src/asserts.ts';
+import {emptyArray} from '../../../shared/src/sentinels.ts';
 import type {Row} from '../../../zero-protocol/src/data.ts';
 import type {Change} from './change.ts';
 import {constraintMatchesRow, type Constraint} from './constraint.ts';
@@ -12,7 +13,7 @@ import {
   type Output,
 } from './operator.ts';
 import type {SourceSchema} from './schema.ts';
-import type {Stream} from './stream.ts';
+import {nodesWhile, type Stream} from './stream.ts';
 
 export interface TakeBoundProvider {
   getBound(constraint?: Constraint): Row | undefined;
@@ -125,37 +126,28 @@ export class TakeGate implements Operator, TakeBoundProvider {
     this.#input.destroy();
   }
 
-  *push(change: Change, _pusher: InputBase): Stream<'yield'> {
-    yield* this.#output.push(change, this);
+  push(change: Change, _pusher: InputBase): Stream<'yield'> {
+    return this.#output.push(change, this);
   }
 
-  *reconcile(_pusher: InputBase): Stream<'yield'> {
-    if (this.#output.reconcile) {
-      yield* this.#output.reconcile(this);
-    }
+  reconcile(_pusher: InputBase): Stream<'yield'> {
+    return this.#output.reconcile ? this.#output.reconcile(this) : emptyArray;
   }
 
-  *fetch(req: FetchRequest): Stream<Node | 'yield'> {
+  fetch(req: FetchRequest): Stream<Node | 'yield'> {
     if (this.#openDepth > 0 || req.reverse) {
-      yield* this.#input.fetch(req);
-      return;
+      return this.#input.fetch(req);
     }
 
     const bound = this.#boundProvider?.getBound(req.constraint);
     if (!bound) {
-      yield* this.#input.fetch(req);
-      return;
+      return this.#input.fetch(req);
     }
 
-    for (const node of this.#input.fetch(req)) {
-      if (node === 'yield') {
-        yield 'yield';
-        continue;
-      }
-      if (this.#comparator(node.row, bound) > 0) {
-        return;
-      }
-      yield node;
-    }
+    const comparator = this.#comparator;
+    return nodesWhile(
+      this.#input.fetch(req),
+      node => comparator(node.row, bound) <= 0,
+    );
   }
 }

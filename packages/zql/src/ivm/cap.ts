@@ -17,7 +17,7 @@ import {
   type Storage,
 } from './operator.ts';
 import type {SourceSchema} from './schema.ts';
-import {type Stream} from './stream.ts';
+import {andThen, doneResult, type Stream} from './stream.ts';
 import {
   constraintMatchesPartitionKey,
   makePartitionKeyComparator,
@@ -87,7 +87,7 @@ export class Cap implements Operator {
     return this.#input.getSchema();
   }
 
-  *fetch(req: FetchRequest): Stream<Node | 'yield'> {
+  fetch(req: FetchRequest): Stream<Node | 'yield'> {
     assert(!req.start, 'Cap does not support start');
     assert(!req.reverse, 'Cap does not support reverse');
 
@@ -105,35 +105,22 @@ export class Cap implements Operator {
     const capStateKey = getCapStateKey(this.#partitionKey, req.constraint);
     const capState = this.#storage.get(capStateKey);
     if (!capState) {
-      yield* this.#initialFetch(req, capStateKey);
-      return;
+      return this.#initialFetch(req, capStateKey);
     }
     if (capState.size === 0) {
-      return;
+      return emptyArray;
     }
     if (req.countOnly) {
-      for (let i = 0; i < capState.size; i++) {
-        yield placeholderNode;
-      }
-      return;
+      return placeholderNodes(capState.size);
     }
     // PK-based point lookups: fetch each tracked row by its PK directly,
     // rather than scanning the partition and filtering.
-    for (const pk of capState.pks) {
-      const pkConstraint = deserializePKToConstraint(pk, this.#primaryKey);
-      // Preserve req.constraint (the partition key) so upstream partitioned
-      // operators (e.g. Take) retain their partition scope and do not throw.
-      const constraint = req.constraint
-        ? {...req.constraint, ...pkConstraint}
-        : pkConstraint;
-      for (const inputNode of this.#input.fetch({constraint})) {
-        if (inputNode === 'yield') {
-          yield inputNode;
-          continue;
-        }
-        yield inputNode;
-      }
-    }
+    return new CapNodes(
+      this.#input,
+      capState.pks,
+      this.#primaryKey,
+      req.constraint,
+    );
   }
 
   *#initialFetch(
@@ -188,10 +175,9 @@ export class Cap implements Operator {
     }
   }
 
-  *push(change: Change): Stream<'yield'> {
+  push(change: Change): Stream<'yield'> {
     if (change[ChangeIndex.TYPE] === ChangeType.EDIT) {
-      yield* this.#pushEditChange(change);
-      return;
+      return this.#pushEditChange(change);
     }
 
     const capStateKey = getCapStateKey(
@@ -200,7 +186,7 @@ export class Cap implements Operator {
     );
     const capState = this.#storage.get(capStateKey);
     if (!capState) {
-      return;
+      return emptyArray;
     }
 
     const pk = serializePK(change[ChangeIndex.NODE].row, this.#primaryKey);
@@ -209,16 +195,15 @@ export class Cap implements Operator {
       if (capState.size < this.#limit) {
         const pks = [...capState.pks, pk];
         this.#storage.set(capStateKey, {size: capState.size + 1, pks});
-        yield* this.#output.push(change, this);
-        return;
+        return this.#output.push(change, this);
       }
       // Full — drop
-      return;
+      return emptyArray;
     } else if (change[ChangeIndex.TYPE] === ChangeType.REMOVE) {
       const pkIndex = capState.pks.indexOf(pk);
       if (pkIndex === -1) {
         // Not in our set — drop
-        return;
+        return emptyArray;
       }
       // Remove from set
       const pks = [...capState.pks];
@@ -236,39 +221,98 @@ export class Cap implements Operator {
           ) as Constraint)
         : undefined;
 
-      let replacement: Node | undefined;
-      for (const node of this.#input.fetch({constraint})) {
-        if (node === 'yield') {
-          yield node;
-          continue;
-        }
-        const nodePK = serializePK(node.row, this.#primaryKey);
-        if (!pkSet.has(nodePK)) {
-          replacement = node;
-          break;
-        }
+      const it = this.#input.fetch({constraint})[Symbol.iterator]();
+      const replacement = this.#readReplacement(it, pkSet);
+      if (replacement === 'yield') {
+        return this.#refillAfterYield(
+          change,
+          capStateKey,
+          pks,
+          newSize,
+          pkSet,
+          it,
+        );
       }
-
       if (replacement) {
-        // Store state WITHOUT replacement during remove forward,
-        // matching Take's pattern of hiding in-flight changes from re-fetches.
-        this.#storage.set(capStateKey, {size: newSize, pks});
-        yield* this.#output.push(change, this);
+        it.return?.();
+      }
+      return this.#pushRemove(change, capStateKey, pks, newSize, replacement);
+    }
+    const pkSet = new Set(capState.pks);
+    return pkSet.has(pk) ? this.#output.push(change, this) : emptyArray;
+  }
+
+  /**
+   * Reads `it` up to the first row that is not tracked, which takes the place
+   * of a removed one. Returns 'yield' if the fetch yields before that, and
+   * `undefined` if the fetch ends.
+   */
+  #readReplacement(
+    it: Iterator<Node | 'yield'>,
+    pkSet: Set<string>,
+  ): Node | 'yield' | undefined {
+    for (;;) {
+      const r = it.next();
+      if (r.done) {
+        return undefined;
+      }
+      const node = r.value;
+      if (
+        node === 'yield' ||
+        !pkSet.has(serializePK(node.row, this.#primaryKey))
+      ) {
+        return node;
+      }
+    }
+  }
+
+  /** The rest of a remove whose fetch for a replacement has yielded. */
+  *#refillAfterYield(
+    change: Change,
+    capStateKey: string,
+    pks: string[],
+    newSize: number,
+    pkSet: Set<string>,
+    it: Iterator<Node | 'yield'>,
+  ): Stream<'yield'> {
+    let replacement: Node | 'yield' | undefined = 'yield';
+    try {
+      while (replacement === 'yield') {
+        yield 'yield';
+        replacement = this.#readReplacement(it, pkSet);
+      }
+    } finally {
+      // Not at its end: a replacement was found, or the consumer stopped
+      // reading at a 'yield'.
+      if (replacement !== undefined) {
+        it.return?.();
+      }
+    }
+    yield* this.#pushRemove(change, capStateKey, pks, newSize, replacement);
+  }
+
+  /** Forwards a remove and, if there is one, the add of its replacement. */
+  #pushRemove(
+    change: Change,
+    capStateKey: string,
+    pks: string[],
+    newSize: number,
+    replacement: Node | undefined,
+  ): Stream<'yield'> {
+    if (replacement) {
+      // Store state WITHOUT replacement during remove forward,
+      // matching Take's pattern of hiding in-flight changes from re-fetches.
+      this.#storage.set(capStateKey, {size: newSize, pks});
+      return andThen(this.#output.push(change, this), () => {
         // Now add replacement to set and forward the add.
         const replacementPK = serializePK(replacement.row, this.#primaryKey);
         pks.push(replacementPK);
         this.#storage.set(capStateKey, {size: newSize + 1, pks});
-        yield* this.#output.push(makeAddChange(replacement), this);
-      } else {
-        this.#storage.set(capStateKey, {size: newSize, pks});
-        yield* this.#output.push(change, this);
-      }
-    } else if (change[ChangeIndex.TYPE] === ChangeType.CHILD) {
-      const pkSet = new Set(capState.pks);
-      if (pkSet.has(pk)) {
-        yield* this.#output.push(change, this);
-      }
+        return this.#output.push(makeAddChange(replacement), this);
+      });
     }
+    this.#storage.set(capStateKey, {size: newSize, pks});
+    return this.#output.push(change, this);
   }
 
   #pushEditChange(change: EditChange): Stream<'yield'> {
@@ -312,11 +356,84 @@ export class Cap implements Operator {
     this.#storage.destroy();
   }
 
-  *reconcile(_pusher: InputBase): Stream<'yield'> {
-    if (this.#output.reconcile) {
-      yield* this.#output.reconcile(this);
+  reconcile(_pusher: InputBase): Stream<'yield'> {
+    return this.#output.reconcile ? this.#output.reconcile(this) : emptyArray;
+  }
+}
+
+/**
+ * The tracked rows of a Cap, each fetched by its primary key. An iterator
+ * rather than a generator, see `mapNodes` in stream.ts.
+ */
+class CapNodes implements IterableIterator<Node | 'yield'> {
+  readonly #input: Input;
+  readonly #pks: readonly string[];
+  readonly #primaryKey: PrimaryKey;
+  readonly #constraint: Constraint | undefined;
+  #next = 0;
+  #it: Iterator<Node | 'yield'> | undefined = undefined;
+
+  constructor(
+    input: Input,
+    pks: readonly string[],
+    primaryKey: PrimaryKey,
+    constraint: Constraint | undefined,
+  ) {
+    this.#input = input;
+    this.#pks = pks;
+    this.#primaryKey = primaryKey;
+    this.#constraint = constraint;
+  }
+
+  [Symbol.iterator](): this {
+    return this;
+  }
+
+  next(): IteratorResult<Node | 'yield'> {
+    try {
+      for (;;) {
+        if (this.#it !== undefined) {
+          const r = this.#it.next();
+          if (!r.done) {
+            return r;
+          }
+          this.#it = undefined;
+        }
+        if (this.#next >= this.#pks.length) {
+          return doneResult;
+        }
+        const pkConstraint = deserializePKToConstraint(
+          this.#pks[this.#next++],
+          this.#primaryKey,
+        );
+        // Preserve req.constraint (the partition key) so upstream partitioned
+        // operators (e.g. Take) retain their partition scope and do not throw.
+        const constraint = this.#constraint
+          ? {...this.#constraint, ...pkConstraint}
+          : pkConstraint;
+        this.#it = this.#input.fetch({constraint})[Symbol.iterator]();
+      }
+    } catch (e) {
+      // A fetch that threw is over, as a generator's is: it does not go on
+      // to the next row.
+      this.#it = undefined;
+      this.#next = this.#pks.length;
+      throw e;
     }
   }
+
+  return(): IteratorResult<Node | 'yield'> {
+    const it = this.#it;
+    this.#it = undefined;
+    this.#next = this.#pks.length;
+    it?.return?.();
+    return doneResult;
+  }
+}
+
+/** `size` placeholder nodes, for a countOnly fetch. */
+function placeholderNodes(size: number): Node[] {
+  return Array.from<Node>({length: size}).fill(placeholderNode);
 }
 
 // Yielded for each tracked row of a countOnly fetch.
