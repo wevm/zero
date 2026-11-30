@@ -359,7 +359,7 @@ public struct AnyQuery: Sendable {
   /// The least of `field`'s non-null values; null when there are none.
   public func min(_ field: String) -> AnyQuery { aggregate(.min, field: field, path: nil) }
 
-  /// The least number or string at a JSON path; numbers sort first.
+  /// The least number or string at a JSON path; strings sort first.
   public func min(json column: String, _ path: AST.JSONPathSegment...) -> AnyQuery {
     aggregate(.min, field: column, path: path)
   }
