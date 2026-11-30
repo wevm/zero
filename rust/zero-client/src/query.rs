@@ -591,7 +591,7 @@ impl AnyQuery {
         self.aggregate(AggregateFunction::Min, Some(field.into()), None)
     }
 
-    /// The least number or string at a JSON path; numbers sort first.
+    /// The least number or string at a JSON path; strings sort first.
     pub fn min_json(self, column: impl Into<String>, path: Vec<JsonPathSegment>) -> Self {
         self.aggregate(AggregateFunction::Min, Some(column.into()), Some(path))
     }

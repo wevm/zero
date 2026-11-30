@@ -301,15 +301,15 @@ impl Reducer {
     }
 }
 
-/// `compareAggregateValues`: numbers before strings, as in JS and SQLite,
-/// for the leaves of a JSON path; otherwise `compareValues`. Values JS can't
-/// compare, such as the objects of a json column without a path, fail the
-/// query as JS's throw does. Equal values compare equal first, as JS's
+/// `compareAggregateValues`: strings before numbers, as in Postgres's jsonb
+/// order, for the leaves of a JSON path; otherwise `compareValues`. Values JS
+/// can't compare, such as the objects of a json column without a path, fail
+/// the query as JS's throw does. Equal values compare equal first, as JS's
 /// `a === b` does for one row's own value.
 pub fn compare_aggregate_values(a: &Value, b: &Value) -> Ordering {
     match (a, b) {
-        (Value::Number(_), Value::String(_)) => Ordering::Less,
-        (Value::String(_), Value::Number(_)) => Ordering::Greater,
+        (Value::String(_), Value::Number(_)) => Ordering::Less,
+        (Value::Number(_), Value::String(_)) => Ordering::Greater,
         _ => match compare::compare_checked(a, b) {
             Ok(o) => o,
             Err(_) if a == b => Ordering::Equal,
