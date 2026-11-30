@@ -1,4 +1,5 @@
 import {assert, unreachable} from '../../../shared/src/asserts.ts';
+import {emptyArray} from '../../../shared/src/sentinels.ts';
 import type {CompoundKey, System} from '../../../zero-protocol/src/ast.ts';
 import type {Row, Value} from '../../../zero-protocol/src/data.ts';
 import {ChangeIndex} from './change-index.ts';
@@ -28,7 +29,13 @@ import {
   type Output,
 } from './operator.ts';
 import type {SourceSchema} from './schema.ts';
-import {type Stream} from './stream.ts';
+import {
+  andFinally,
+  eachStream,
+  mapNodes,
+  type Stream,
+  yieldOnce,
+} from './stream.ts';
 import {
   isInParentFetch,
   readParentFetchBounds,
@@ -170,10 +177,8 @@ export class Join implements Input {
     });
   }
 
-  *#reconcile(): Stream<'yield'> {
-    if (this.#output.reconcile) {
-      yield* this.#output.reconcile(this);
-    }
+  #reconcile(): Stream<'yield'> {
+    return this.#output.reconcile ? this.#output.reconcile(this) : emptyArray;
   }
 
   destroy(): void {
@@ -193,22 +198,20 @@ export class Join implements Input {
     return this.#schema;
   }
 
-  *fetch(req: FetchRequest): Stream<Node | 'yield'> {
-    for (const parentNode of this.#parent.fetch(req)) {
-      if (parentNode === 'yield') {
-        yield parentNode;
-        continue;
-      }
-      this.#indexParentRow(parentNode.row);
-      yield this.#processParentNode(parentNode.row, parentNode.relationships);
-    }
+  fetch(req: FetchRequest): Stream<Node | 'yield'> {
+    return mapNodes(this.#parent.fetch(req), this.#fetchParentNode);
   }
 
-  *#pushParent(change: Change): Stream<'yield'> {
+  readonly #fetchParentNode = (parentNode: Node): Node => {
+    this.#indexParentRow(parentNode.row);
+    return this.#processParentNode(parentNode.row, parentNode.relationships);
+  };
+
+  #pushParent(change: Change): Stream<'yield'> {
     switch (change[ChangeIndex.TYPE]) {
       case ChangeType.ADD:
         this.#indexParentRow(change[ChangeIndex.NODE].row);
-        yield* this.#output.push(
+        return this.#output.push(
           makeAddChange(
             this.#processParentNode(
               change[ChangeIndex.NODE].row,
@@ -217,10 +220,9 @@ export class Join implements Input {
           ),
           this,
         );
-        break;
       case ChangeType.REMOVE:
         this.#unindexParentRow(change[ChangeIndex.NODE].row);
-        yield* this.#output.push(
+        return this.#output.push(
           makeRemoveChange(
             this.#processParentNode(
               change[ChangeIndex.NODE].row,
@@ -229,9 +231,8 @@ export class Join implements Input {
           ),
           this,
         );
-        break;
       case ChangeType.CHILD:
-        yield* this.#output.push(
+        return this.#output.push(
           makeChildChange(
             this.#processParentNode(
               change[ChangeIndex.NODE].row,
@@ -241,7 +242,6 @@ export class Join implements Input {
           ),
           this,
         );
-        break;
       case ChangeType.EDIT: {
         // Assert the edit could not change the relationship.
         assert(
@@ -254,7 +254,7 @@ export class Join implements Input {
         );
         this.#unindexParentRow(change[ChangeIndex.OLD_NODE].row);
         this.#indexParentRow(change[ChangeIndex.NODE].row);
-        yield* this.#output.push(
+        return this.#output.push(
           makeEditChange(
             this.#processParentNode(
               change[ChangeIndex.NODE].row,
@@ -267,22 +267,18 @@ export class Join implements Input {
           ),
           this,
         );
-        break;
       }
       default:
         unreachable(change);
     }
   }
 
-  *#pushChild(change: Change): Stream<'yield'> {
+  #pushChild(change: Change): Stream<'yield'> {
     switch (change[ChangeIndex.TYPE]) {
       case ChangeType.ADD:
       case ChangeType.REMOVE:
-        yield* this.#pushChildChange(change[ChangeIndex.NODE].row, change);
-        break;
       case ChangeType.CHILD:
-        yield* this.#pushChildChange(change[ChangeIndex.NODE].row, change);
-        break;
+        return this.#pushChildChange(change[ChangeIndex.NODE].row, change);
       case ChangeType.EDIT: {
         const childRow = change[ChangeIndex.NODE].row;
         const oldChildRow = change[ChangeIndex.OLD_NODE].row;
@@ -291,8 +287,7 @@ export class Join implements Input {
           rowEqualsForCompoundKey(oldChildRow, childRow, this.#childKey),
           'Child edit must not change relationship.',
         );
-        yield* this.#pushChildChange(childRow, change);
-        break;
+        return this.#pushChildChange(childRow, change);
       }
 
       default:
@@ -300,78 +295,109 @@ export class Join implements Input {
     }
   }
 
-  *#pushChildChange(childRow: Row, change: Change): Stream<'yield'> {
+  #pushChildChange(childRow: Row, change: Change): Stream<'yield'> {
     this.#inprogressChildChange = change;
     this.#inprogressChildChangePosition = undefined;
     this.#inprogressReachedParents =
       this.#parent.getSchema().sort === undefined ? new Set() : undefined;
+    let s: Stream<'yield'>;
     try {
-      const constraint = buildJoinConstraint(
-        childRow,
-        this.#childKey,
-        this.#parentKey,
-      );
-      if (constraint) {
-        const partitions = this.#parentIndex.lookup(childRow, this.#childKey);
-        let fetchConstraints: Record<string, Value>[];
-        if (partitions) {
-          fetchConstraints = partitions.map(partitionConstraint =>
-            partitionConstraint
-              ? {...constraint, ...partitionConstraint}
-              : constraint,
-          );
-        } else if (change[ChangeIndex.TYPE] === this.#qualifyingChildChange) {
-          fetchConstraints = [constraint];
-        } else {
-          return;
-        }
-
-        if (this.#boundProvider) {
-          this.#inprogressParentFetchBounds = readParentFetchBounds(
-            this.#boundProvider,
-            fetchConstraints,
-          );
-        }
-
-        let parentNodeStream: Stream<Node | 'yield'>;
-        if (fetchConstraints.length === 1) {
-          parentNodeStream = this.#parent.fetch({
-            constraint: fetchConstraints[0],
-          });
-        } else {
-          const streams = fetchConstraints.map(c =>
-            this.#parent.fetch({constraint: c}),
-          );
-          const compare = (a: Node, b: Node) =>
-            this.#schema.compareRows(a.row, b.row);
-          parentNodeStream = mergeSortedStreams(streams, compare);
-        }
-
-        for (const parentNode of parentNodeStream) {
-          if (parentNode === 'yield') {
-            yield parentNode;
-            continue;
-          }
-          this.#inprogressChildChangePosition = parentNode.row;
-          this.#inprogressReachedParents?.add(
-            canonicalKey(parentNode.row, this.#schema.primaryKey),
-          );
-          const childChange = makeChildChange(
-            this.#processParentNode(parentNode.row, parentNode.relationships),
-            {
-              relationshipName: this.#relationshipName,
-              change,
-            },
-          );
-          yield* this.#output.push(childChange, this);
-        }
-      }
-    } finally {
-      this.#inprogressChildChange = undefined;
-      this.#inprogressChildChangePosition = undefined;
-      this.#inprogressReachedParents = undefined;
-      this.#inprogressParentFetchBounds = undefined;
+      s = this.#pushChildChangeToParents(childRow, change);
+    } catch (e) {
+      this.#endChildChange();
+      throw e;
     }
+    return andFinally(s, this.#endChildChange);
+  }
+
+  readonly #endChildChange = (): void => {
+    this.#inprogressChildChange = undefined;
+    this.#inprogressChildChangePosition = undefined;
+    this.#inprogressReachedParents = undefined;
+    this.#inprogressParentFetchBounds = undefined;
+  };
+
+  #pushChildChangeToParents(childRow: Row, change: Change): Stream<'yield'> {
+    const constraint = buildJoinConstraint(
+      childRow,
+      this.#childKey,
+      this.#parentKey,
+    );
+    if (!constraint) {
+      return emptyArray;
+    }
+    const partitions = this.#parentIndex.lookup(childRow, this.#childKey);
+    let fetchConstraints: Record<string, Value>[];
+    if (partitions) {
+      fetchConstraints = partitions.map(partitionConstraint =>
+        partitionConstraint
+          ? {...constraint, ...partitionConstraint}
+          : constraint,
+      );
+    } else if (change[ChangeIndex.TYPE] === this.#qualifyingChildChange) {
+      fetchConstraints = [constraint];
+    } else {
+      return emptyArray;
+    }
+
+    if (this.#boundProvider) {
+      this.#inprogressParentFetchBounds = readParentFetchBounds(
+        this.#boundProvider,
+        fetchConstraints,
+      );
+    }
+
+    let parentNodeStream: Stream<Node | 'yield'>;
+    if (fetchConstraints.length === 1) {
+      parentNodeStream = this.#parent.fetch({
+        constraint: fetchConstraints[0],
+      });
+    } else {
+      const streams = fetchConstraints.map(c =>
+        this.#parent.fetch({constraint: c}),
+      );
+      const compare = (a: Node, b: Node) =>
+        this.#schema.compareRows(a.row, b.row);
+      parentNodeStream = mergeSortedStreams(streams, compare);
+    }
+
+    return this.#pushChildChangeFrom(
+      parentNodeStream[Symbol.iterator](),
+      change,
+    );
+  }
+
+  /**
+   * Pushes the child change to each parent in `it`. Closes `it` if it stops
+   * before the end: on an error, or when the stream returned is not read to
+   * its end.
+   */
+  #pushChildChangeFrom(
+    it: Iterator<Node | 'yield'>,
+    change: Change,
+  ): Stream<'yield'> {
+    return eachStream(() => {
+      const r = it.next();
+      if (r.done) {
+        return undefined;
+      }
+      const parentNode = r.value;
+      if (parentNode === 'yield') {
+        return yieldOnce;
+      }
+      this.#inprogressChildChangePosition = parentNode.row;
+      this.#inprogressReachedParents?.add(
+        canonicalKey(parentNode.row, this.#schema.primaryKey),
+      );
+      const childChange = makeChildChange(
+        this.#processParentNode(parentNode.row, parentNode.relationships),
+        {
+          relationshipName: this.#relationshipName,
+          change,
+        },
+      );
+      return this.#output.push(childChange, this);
+    }, it);
   }
 
   /**

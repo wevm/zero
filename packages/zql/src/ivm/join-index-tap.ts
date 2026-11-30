@@ -1,4 +1,5 @@
 import {unreachable} from '../../../shared/src/asserts.ts';
+import {emptyArray} from '../../../shared/src/sentinels.ts';
 import {ChangeIndex} from './change-index.ts';
 import {ChangeType} from './change-type.ts';
 import type {Change} from './change.ts';
@@ -13,7 +14,7 @@ import {
   type Output,
 } from './operator.ts';
 import type {SourceSchema} from './schema.ts';
-import type {Stream} from './stream.ts';
+import {type Stream, tapNodes} from './stream.ts';
 
 /**
  * Keeps the parent indexes of a pipeline's EXISTS joins equal to the rows
@@ -55,16 +56,15 @@ export class JoinIndexTap implements Operator {
     this.#input.destroy();
   }
 
-  *fetch(req: FetchRequest): Stream<Node | 'yield'> {
-    for (const node of this.#input.fetch(req)) {
-      if (node !== 'yield') {
-        for (const index of this.#indexes) {
-          index.add(node.row);
-        }
-      }
-      yield node;
-    }
+  fetch(req: FetchRequest): Stream<Node | 'yield'> {
+    return tapNodes(this.#input.fetch(req), this.#indexNode);
   }
+
+  readonly #indexNode = (node: Node): void => {
+    for (const index of this.#indexes) {
+      index.add(node.row);
+    }
+  };
 
   push(change: Change): Stream<'yield'> {
     switch (change[ChangeIndex.TYPE]) {
@@ -92,9 +92,7 @@ export class JoinIndexTap implements Operator {
     return this.#output.push(change, this);
   }
 
-  *reconcile(_pusher: InputBase): Stream<'yield'> {
-    if (this.#output.reconcile) {
-      yield* this.#output.reconcile(this);
-    }
+  reconcile(_pusher: InputBase): Stream<'yield'> {
+    return this.#output.reconcile ? this.#output.reconcile(this) : emptyArray;
   }
 }
