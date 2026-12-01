@@ -38,6 +38,15 @@
   /// own hosting view, which inherits
   /// the list's environment: a row's `@ZeroQuery` reads the list's client
   /// (`.zero(_:)`), and its `@Environment` values are the list's.
+  ///
+  /// Draw a background or an overlay in a row, the header or the footer in
+  /// a shape, as in `.background(.quaternary, in: Rectangle())`, not
+  /// `.background(.quaternary)`. From a bare `ShapeStyle` (a `Color`, a
+  /// material, `.quaternary`), SwiftUI on macOS 27 follows the view's place
+  /// in the window, so on every frame the list scrolls it lays that view
+  /// out again, and the window's root view with it, rows kept off screen
+  /// included. In a shape it looks the same, as does
+  /// `.background { Color.gray }`.
   public struct VirtualList<
     Context: Sendable, Row: ZeroRow, Key: Hashable, StartRow: Equatable & Sendable,
     ListContext: Equatable & Sendable, RowContent: View
