@@ -488,8 +488,11 @@
           .environment(\.backgroundProminence, state.emphasized ? .increased : .standard))
       if RowsLayout.tintsBlankSpace {
         // Drawn with the row's content: a row whose content isn't drawn
-        // yet shows the tint.
-        content = AnyView(content.background(state.selected ? .clear : Self.backdrop))
+        // yet shows the tint. In a shape: a bare style laid every row out
+        // again on each frame the list scrolled, on macOS 27 (see
+        // `VirtualList`).
+        content = AnyView(
+          content.background(state.selected ? .clear : Self.backdrop, in: Rectangle()))
       }
       let shown =
         layout.selectable

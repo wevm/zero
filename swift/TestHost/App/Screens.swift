@@ -230,7 +230,9 @@ struct Accessory: View {
       .font(.headline)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(12)
-      .background(.quaternary)
+      // In a shape: a bare style lays the header and the window's root
+      // out again on every frame the list scrolls, on macOS 27.
+      .background(.quaternary, in: Rectangle())
       .contentShape(.accessibility, Rectangle())
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(text)
