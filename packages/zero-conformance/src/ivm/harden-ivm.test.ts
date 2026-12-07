@@ -38,7 +38,7 @@ import {
 import {consume} from '../../../zql/src/ivm/stream.ts';
 import {schema as testSchema} from '../../../zql/src/query/test/test-schemas.ts';
 import {Random} from '../random.ts';
-import {emitGeneratedVectors} from '../vectors.ts';
+import {emitGeneratedVectors, emitVectors} from '../vectors.ts';
 import {
   buildProgram,
   schemaJSON,
@@ -726,6 +726,21 @@ function runBatches(
 
 type Dataset = {data: Record<string, Row[]>; batches: Push[][]};
 
+/** A seed's eight datasets, each with the batches pushed to it. */
+function makeDatasets(r: Random, mode: Mode): Dataset[] {
+  return Array.from({length: 8}, () => {
+    const data = roundTrip(makeData(r, mode));
+    return {data, batches: roundTrip(makeBatches(r, mode, data, 30))};
+  });
+}
+
+/** The next case's program and the dataset (an index into `datasets`) it runs on. */
+function drawCase(r: Random, mode: Mode, datasets: Dataset[]) {
+  const dataset = r.int(datasets.length);
+  const program = roundTrip(makeProgram(r, mode, datasets[dataset].data));
+  return {dataset, program};
+}
+
 function generate(
   name: string,
   seeds: number[],
@@ -738,15 +753,14 @@ function generate(
   for (const seed of seeds) {
     const r = new Random(seed);
     const first = sets.length;
-    for (let i = 0; i < 8; i++) {
-      const data = roundTrip(makeData(r, mode));
-      sets.push({data, batches: roundTrip(makeBatches(r, mode, data, 30))});
-    }
+    const datasets = makeDatasets(r, mode);
+    sets.push(...datasets);
     let made = 0;
     let attempts = 0;
     while (made < casesPerSeed && attempts++ < casesPerSeed * 8) {
-      const dataset = first + r.int(8);
-      const program = roundTrip(makeProgram(r, mode, sets[dataset].data));
+      const drawn = drawCase(r, mode, datasets);
+      const dataset = first + drawn.dataset;
+      const {program} = drawn;
       let built;
       try {
         built = buildProgram(schema, program);
@@ -785,6 +799,47 @@ function generate(
   );
 }
 
+/**
+ * A case a nightly run found, by the seed and attempt its failure names
+ * ("seed <seed> case <attempt>"), kept with its dataset's first `batches`
+ * batches.
+ */
+type Pin = {seed: number; attempt: number; special: boolean; batches: number};
+
+/** Regenerates pinned cases into the checked-in `vectors/<name>.json`. */
+function pin(name: string, description: string, pins: Pin[]) {
+  const sets: Dataset[] = [];
+  const cases = pins.map(({seed, attempt, special, batches}) => {
+    const mode = {special};
+    const r = new Random(seed);
+    const datasets = makeDatasets(r, mode);
+    let drawn = drawCase(r, mode, datasets);
+    for (let i = 1; i < attempt; i++) {
+      drawn = drawCase(r, mode, datasets);
+    }
+    const {data, batches: all} = datasets[drawn.dataset];
+    const set = {data, batches: all.slice(0, batches)};
+    sets.push(set);
+    const built = buildProgram(schema, drawn.program);
+    return encode({
+      name: `seed ${seed} case ${attempt}`,
+      dataset: sets.length - 1,
+      program: drawn.program,
+      ast: built.ast,
+      format: built.format,
+      result: runBatches(data, built.ast, built.format, set.batches),
+    });
+  });
+  emitVectors(
+    name,
+    'ivm-batches',
+    description,
+    cases,
+    {schema: schemaJSON(schema), datasets: encode(sets)},
+    {compact: true},
+  );
+}
+
 const seed = Number(process.env.HARDEN_IVM_SEED ?? 1);
 const seedCount = Number(process.env.HARDEN_IVM_SEEDS ?? 1);
 const casesPerSeed = Number(process.env.HARDEN_IVM_CASES ?? 2000);
@@ -798,4 +853,19 @@ test('harden ivm special numbers', {timeout: 3_600_000}, () => {
   generate('harden-ivm-special', seeds, Math.ceil(casesPerSeed / 4), {
     special: true,
   });
+});
+
+// Cases the nightly runs (`.github/workflows/*-nightly.yml`, whose seeds are
+// `HARDEN_IVM_SEED=(1000000 + run number) * 10` and the four after it) found,
+// so every PR replays them.
+test('harden ivm pinned', () => {
+  pin(
+    'harden-ivm-pinned',
+    'Hardening cases the nightly runs found, regenerated from their seeds. See src/ivm/harden-ivm.test.ts.',
+    [
+      // Rust Nightly #27: pushing an edit of issue i2, JS's Take asserts
+      // "Bound should be set" at batch 26, where Rust panicked.
+      {seed: 10000270, attempt: 154, special: false, batches: 27},
+    ],
+  );
 });
