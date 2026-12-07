@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@rocicorp/zero": "workspace:*",
-    "@types/node": "^22.19.19",
+    "@types/node": "^24.19.4",
     "oxfmt": "^0.74.0",
     "shared": "workspace:*",
     "zero-protocol": "workspace:*",

@@ -16,7 +16,7 @@
     "check-fmt": "oxfmt --check ."
   },
   "devDependencies": {
-    "@types/node": "^22.19.19",
+    "@types/node": "^24.19.4",
     "oxfmt": "^0.74.0",
     "replicache": "workspace:*",
     "shared": "workspace:*",
