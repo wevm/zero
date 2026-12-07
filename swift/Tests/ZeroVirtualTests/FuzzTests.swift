@@ -18,8 +18,11 @@ import Testing
 @MainActor
 @Suite("Fuzz") struct FuzzTests {
   /// Seeds that once failed, kept after the fix. 760: rows on screen moved
-  /// when rows inserted above pushed them out of the page (#94).
-  @Test("seeds that once failed", arguments: [760 as UInt64])
+  /// when rows inserted above pushed them out of the page (#94). 324047:
+  /// rows on screen moved when the space over its estimate above them went
+  /// at rest, as the scroll that went with it paged from where the rows were
+  /// before the space went.
+  @Test("seeds that once failed", arguments: [760, 324047] as [UInt64])
   func knownSeed(_ seed: UInt64) {
     if let failure = Fuzzer.failure(seed: seed) { Issue.record("seed \(seed): \(failure)") }
   }
