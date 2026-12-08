@@ -84,6 +84,10 @@ package struct FetchRequest {
   package var start: Start?
   /// Whether to fetch in reverse order of the schema's sort.
   package var reverse: Bool
+  /// The caller only counts the nodes. An operator that knows the count may
+  /// then yield that many placeholder nodes instead of fetching the rows.
+  /// `Cap` does this from its state.
+  package var countOnly: Bool
   /// A predicate without subqueries for the source to apply. Only
   /// `FilterStart` introduces one; pass-through operators keep it.
   package var filter: AST.Condition?
@@ -93,12 +97,14 @@ package struct FetchRequest {
     multiConstraints: [[Constraint]]? = nil,
     start: Start? = nil,
     reverse: Bool = false,
+    countOnly: Bool = false,
     filter: AST.Condition? = nil
   ) {
     self.constraint = constraint
     self.multiConstraints = multiConstraints
     self.start = start
     self.reverse = reverse
+    self.countOnly = countOnly
     self.filter = filter
   }
 }

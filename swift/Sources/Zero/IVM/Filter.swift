@@ -221,7 +221,7 @@ final class Exists: FilterOperator {
         let size = fetchSize(node)
         if size == 1 {
           if not {
-            output?.push(.remove(node.with(relationshipName) { .empty }), pusher: self)
+            output?.push(.remove(node.with(relationshipName) { _ in .empty }), pusher: self)
           } else {
             output?.push(.add(node), pusher: self)
           }
@@ -235,7 +235,7 @@ final class Exists: FilterOperator {
             output?.push(.add(node), pusher: self)
           } else {
             output?.push(
-              .remove(node.with(relationshipName) { NodeStream([removed]) }), pusher: self)
+              .remove(node.with(relationshipName) { _ in NodeStream([removed]) }), pusher: self)
           }
         } else {
           pushWithFilter(change, size > 0)
@@ -264,7 +264,9 @@ final class Exists: FilterOperator {
       preconditionFailure("Exists: relationship \"\(relationshipName)\" not found on node")
     }
     var size = 0
-    for _ in relationship() { size += 1 }
+    // During a push only the size is needed, which Cap can answer from its
+    // state.
+    for _ in relationship(inPush) { size += 1 }
     return size
   }
 }

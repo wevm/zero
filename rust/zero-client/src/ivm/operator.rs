@@ -85,6 +85,10 @@ pub struct FetchRequest {
     pub start: Option<Start>,
     /// Whether to fetch in reverse order of the schema's sort.
     pub reverse: bool,
+    /// The caller only counts the nodes. An operator that knows the count may
+    /// then yield that many placeholder nodes instead of fetching the rows.
+    /// `Cap` does this from its state.
+    pub count_only: bool,
     /// A predicate without subqueries for the source to apply. Only
     /// `FilterStart` introduces one; pass-through operators keep it.
     pub filter: Option<Condition>,

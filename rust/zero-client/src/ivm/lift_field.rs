@@ -30,7 +30,7 @@ impl Lift {
     fn lift(&self, node: &Node) -> Node {
         let mut value = Value::Null;
         if let Some(rel) = node.relationships.get(&self.source_relationship) {
-            for child in rel() {
+            for child in rel(false) {
                 value = self.read(&child.row);
             }
         }

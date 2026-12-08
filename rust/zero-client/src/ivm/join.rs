@@ -313,13 +313,15 @@ impl Join {
     fn process_parent_node(&self, parent: &Node) -> Node {
         let me = self.me.clone();
         let row = parent.row.clone();
-        let child_stream = Rc::new(move || -> NodeStream {
+        let child_stream = Rc::new(move |count_only: bool| -> NodeStream {
             let Some(me) = me.upgrade() else {
                 return empty();
             };
-            let stream = match build_join_constraint(&row, &me.parent_key, &me.child_key) {
+            let constraint = build_join_constraint(&row, &me.parent_key, &me.child_key);
+            let fetch = |count_only: bool| match constraint {
                 Some(c) => me.child.fetch(&FetchRequest {
                     constraint: Some(c),
+                    count_only,
                     ..FetchRequest::default()
                 }),
                 None => empty(),
@@ -345,8 +347,11 @@ impl Join {
                 })
             };
             let Some(overlay) = overlay else {
-                return stream;
+                return fetch(count_only);
             };
+            // The overlay needs the child rows, so count_only is not
+            // forwarded.
+            let stream = fetch(false);
             let child_schema = me.child.get_schema();
             if child_schema.sort.is_none() {
                 generate_with_overlay_unordered(stream, overlay, child_schema)

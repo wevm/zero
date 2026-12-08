@@ -866,6 +866,15 @@ test('harden ivm pinned', () => {
       // Rust Nightly #27: pushing an edit of issue i2, JS's Take asserts
       // "Bound should be set" at batch 26, where Rust panicked.
       {seed: 10000270, attempt: 154, special: false, batches: 27},
+      // Rust Nightly #21, Swift Nightly #30 and #31, and Rust Nightly #26:
+      // during a push, JS's EXISTS counts its children from Cap's state
+      // (`countOnly`) instead of fetching them. Where a batch, such as a row
+      // removed and added back, leaves the two apart, the clients pushed
+      // other child changes than JS.
+      {seed: 10000213, attempt: 171, special: true, batches: 2},
+      {seed: 10000302, attempt: 282, special: true, batches: 1},
+      {seed: 10000313, attempt: 258, special: true, batches: 8},
+      {seed: 10000260, attempt: 219, special: true, batches: 2},
     ],
   );
 });

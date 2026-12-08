@@ -76,7 +76,7 @@ private func overlayChild(_ node: Node, _ child: ChildChange, _ schema: SourceSc
   let name = child.relationshipName
   let original = node.relationships[name]!
   let childSchema = schema.relationship(name)!
-  return node.with(name) { generateWithOverlay(original(), child.change, childSchema) }
+  return node.with(name) { _ in generateWithOverlay(original(false), child.change, childSchema) }
 }
 
 /// `generateWithOverlayUnordered`: the overlay for an unordered child
