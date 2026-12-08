@@ -143,7 +143,9 @@ fn overlay_child(node: &Node, child: &ChildChange, schema: &SourceSchema) -> Nod
     let change = child.change.clone();
     node.clone().with(
         name,
-        Rc::new(move || generate_with_overlay(original(), change.clone(), child_schema.clone())),
+        Rc::new(move |_| {
+            generate_with_overlay(original(false), change.clone(), child_schema.clone())
+        }),
     )
 }
 

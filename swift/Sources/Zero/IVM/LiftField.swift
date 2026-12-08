@@ -88,7 +88,7 @@ final class LiftField: Operator {
   private func lift(_ node: Node) -> Node {
     var value: JSONValue = .null
     if let rel = node.relationships[sourceRelationship] {
-      for child in rel() { value = read(child.row) }
+      for child in rel(false) { value = read(child.row) }
     }
     var row = node.row
     row[liftedFieldColumn] = value

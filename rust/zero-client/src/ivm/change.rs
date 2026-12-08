@@ -6,7 +6,10 @@ use std::rc::Rc;
 
 /// A relationship of a node: a stream of its child nodes, made each time it
 /// is read.
-pub type RelationshipStream = Rc<dyn Fn() -> NodeStream>;
+///
+/// A caller that only counts the nodes passes `true` (`countOnly`), see
+/// [`FetchRequest::count_only`](super::FetchRequest::count_only).
+pub type RelationshipStream = Rc<dyn Fn(bool) -> NodeStream>;
 
 /// A row flowing through a pipeline, plus its relationships. Relationships
 /// are generated lazily as they are read.

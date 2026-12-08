@@ -186,7 +186,7 @@ final class FlippedJoin: Input {
     if overlaid.isEmpty { return nil }
     indexParentRow(minParentNode.row)
     let children = overlaid
-    return minParentNode.with(relationshipName) { NodeStream(children) }
+    return minParentNode.with(relationshipName) { _ in NodeStream(children) }
   }
 
   func pushChild(_ change: Change) {
@@ -238,7 +238,7 @@ final class FlippedJoin: Input {
     for parentNode in parentNodeStream {
       inprogressChildChange = change
       inprogressChildChangePosition = parentNode.row
-      let childNodeStream: () -> NodeStream = { [self] in
+      let childNodeStream: Relationships.Stream = { [self] _ in
         guard let c = buildJoinConstraint(parentNode.row, parentKey, childKey) else {
           return .empty
         }
@@ -247,7 +247,7 @@ final class FlippedJoin: Input {
       var parentExists = exists
       if !parentExists {
         let childCompare = child.getSchema().compareRows
-        for childNode in childNodeStream() where childCompare(childNode.row, childRow) != 0 {
+        for childNode in childNodeStream(false) where childCompare(childNode.row, childRow) != 0 {
           parentExists = true
           break
         }
@@ -260,7 +260,7 @@ final class FlippedJoin: Input {
           pusher: self)
       } else {
         let changed = change.node
-        let newNode = parentNode.with(relationshipName) { NodeStream([changed]) }
+        let newNode = parentNode.with(relationshipName) { _ in NodeStream([changed]) }
         if change.type == .add {
           indexParentRow(parentNode.row)
           output?.push(.add(newNode), pusher: self)
@@ -282,7 +282,7 @@ final class FlippedJoin: Input {
 
   func pushParent(_ change: Change) {
     let flip: (Node) -> Node = { [self] node in
-      node.with(relationshipName) { [self] in
+      node.with(relationshipName) { [self] _ in
         guard let c = buildJoinConstraint(node.row, parentKey, childKey) else { return .empty }
         return child.fetch(FetchRequest(constraint: c))
       }

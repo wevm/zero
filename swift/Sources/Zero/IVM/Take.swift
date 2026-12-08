@@ -521,6 +521,10 @@ final class Cap: Operator {
       let key = capStateKey(req.constraint)
       guard let state = storage[key] else { return initialFetch(req, key) }
       if state.size == 0 { return AnyIterator { nil } }
+      if req.countOnly {
+        // A placeholder node for each tracked row.
+        return AnyIterator(repeatElement(Node(row: [:]), count: state.size).makeIterator())
+      }
       // Point lookups by the tracked primary keys.
       var pkIndex = 0
       var current: LazyIterator<Node>?

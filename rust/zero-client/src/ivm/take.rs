@@ -890,6 +890,10 @@ impl Cap {
         if state.size == 0 {
             return empty();
         }
+        if req.count_only {
+            // A placeholder node for each tracked row.
+            return Box::new(std::iter::repeat_n(Node::new(Row::default()), state.size));
+        }
         // Point lookups by the tracked primary keys.
         let me = self.clone();
         Box::new(state.pks.into_iter().flat_map(move |pk| {
