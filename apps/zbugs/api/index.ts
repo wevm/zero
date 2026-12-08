@@ -13,17 +13,16 @@ import {
 } from '@rocicorp/zero';
 import {handleMutateRequest, handleQueryRequest} from '@rocicorp/zero/server';
 import Fastify, {type FastifyReply, type FastifyRequest} from 'fastify';
-import {jwtVerify, SignJWT, type JWK} from 'jose';
 import {nanoid} from 'nanoid';
 import {assert} from '../../../packages/shared/src/asserts.ts';
 import {getBearerToken} from '../../../packages/shared/src/headers.ts';
-import {must} from '../../../packages/shared/src/must.ts';
 import {dbProvider, sql} from '../server/db.ts';
+import {signLoginToken, verifyLoginToken} from '../server/login-token.ts';
 import {registerMachineRoutes} from '../server/machine-routes.ts';
 import {isLocalHostname, nativeAppRedirect} from '../server/native-login.ts';
 import {createServerMutators} from '../server/server-mutators.ts';
 import {verifyUnsubscribeToken} from '../server/unsubscribe-token.ts';
-import {jwtDataSchema, type JWTData} from '../shared/auth.ts';
+import type {JWTData} from '../shared/auth.ts';
 import {queries} from '../shared/queries.ts';
 import {schema} from '../shared/schema.ts';
 import {getPresignedUrl} from '../src/server/upload.ts';
@@ -35,7 +34,6 @@ declare module 'fastify' {
 }
 
 type QueryParams = {redirect?: string | undefined};
-let privateJwk: JWK | undefined;
 
 export const fastify = Fastify({
   logger: true,
@@ -68,9 +66,6 @@ fastify.register(oauthPlugin, {
 fastify.get<{
   Querystring: QueryParams;
 }>('/api/login/github/callback', async function (request, reply) {
-  if (!privateJwk) {
-    privateJwk = JSON.parse(process.env.PRIVATE_JWK as string) as JWK;
-  }
   const {token} =
     await this.githubOAuth2.getAccessTokenFromAuthorizationCodeFlow(request);
 
@@ -115,10 +110,7 @@ fastify.get<{
     exp: 0, // setExpirationTime below sets it
   };
 
-  const jwt = await new SignJWT(jwtPayload)
-    .setProtectedHeader({alg: must(privateJwk.alg)})
-    .setExpirationTime('30days')
-    .sign(privateJwk);
+  const jwt = await signLoginToken(jwtPayload);
 
   // A native app can't read the cookie: its callback carries the token.
   const native = nativeAppRedirect(request.query.redirect, jwt);
@@ -337,16 +329,7 @@ async function maybeVerifyAuth(
     'Expected Authorization header to start with "Bearer "',
   );
 
-  const jwk = process.env.VITE_PUBLIC_JWK;
-  if (!jwk) {
-    throw new Error('VITE_PUBLIC_JWK is not set');
-  }
-
-  const jwtData = jwtDataSchema.parse(
-    (await jwtVerify(authorization, JSON.parse(jwk))).payload,
-  );
-
-  return jwtData;
+  return await verifyLoginToken(authorization);
 }
 
 export default async function handler(
