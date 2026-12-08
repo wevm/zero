@@ -326,7 +326,9 @@ impl Exists {
                 self.relationship_name
             );
         };
-        relationship().count()
+        // During a push only the size is needed, which Cap can answer from its
+        // state.
+        relationship(self.in_push.get()).count()
     }
 
     fn push_to_output(&self, change: Change) {
@@ -376,7 +378,7 @@ impl Output for Exists {
                 let size = self.fetch_size(node);
                 if size == 1 {
                     if self.not {
-                        let gone = node.clone().with(name, Rc::new(empty));
+                        let gone = node.clone().with(name, Rc::new(|_| empty()));
                         self.push_to_output(Change::Remove(gone));
                     } else {
                         self.push_to_output(Change::Add(node.clone()));
@@ -394,7 +396,7 @@ impl Output for Exists {
                         let removed = removed.clone();
                         let gone = node
                             .clone()
-                            .with(name, Rc::new(move || from_vec(vec![removed.clone()])));
+                            .with(name, Rc::new(move |_| from_vec(vec![removed.clone()])));
                         self.push_to_output(Change::Remove(gone));
                     }
                 } else {

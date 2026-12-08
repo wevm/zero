@@ -13,7 +13,7 @@ package struct Node {
 
   /// This node with `stream` as its relationship `name`.
   @inlinable
-  func with(_ name: String, _ stream: @escaping () -> NodeStream) -> Node {
+  func with(_ name: String, _ stream: @escaping Relationships.Stream) -> Node {
     var copy = self
     copy.relationships[name] = stream
     return copy
@@ -23,7 +23,9 @@ package struct Node {
 /// A node's relationships, in insertion order like a JS object's keys. Nodes
 /// carry a handful at most, so lookups are linear.
 package struct Relationships: Sequence {
-  package typealias Stream = () -> NodeStream
+  /// A relationship's child nodes, made each time it is read. A caller that
+  /// only counts the nodes passes `countOnly`, see `FetchRequest.countOnly`.
+  package typealias Stream = (_ countOnly: Bool) -> NodeStream
   @usableFromInline var entries: [(name: String, stream: Stream)]
 
   @inlinable

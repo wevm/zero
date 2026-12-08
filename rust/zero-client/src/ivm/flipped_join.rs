@@ -323,7 +323,7 @@ impl FlippedJoin {
         let children = Rc::new(overlaid);
         Some(min_parent.with(
             &self.relationship_name,
-            Rc::new(move || from_vec(children.as_ref().clone())),
+            Rc::new(move |_| from_vec(children.as_ref().clone())),
         ))
     }
 
@@ -355,7 +355,7 @@ impl FlippedJoin {
     fn child_stream(&self, parent_row: &Row) -> RelationshipStream {
         let me = self.me.clone();
         let row = parent_row.clone();
-        Rc::new(move || -> NodeStream {
+        Rc::new(move |_| -> NodeStream {
             let Some(me) = me.upgrade() else {
                 return empty();
             };
@@ -420,7 +420,8 @@ impl FlippedJoin {
             }
             let child_stream = self.child_stream(&parent_node.row);
             let parent_exists = exists
-                || child_stream().any(|n| child_compare(&n.row, &child_row) != Ordering::Equal);
+                || child_stream(false)
+                    .any(|n| child_compare(&n.row, &child_row) != Ordering::Equal);
             if parent_exists {
                 self.emit(Change::child(
                     parent_node.with(&self.relationship_name, child_stream),
@@ -431,7 +432,7 @@ impl FlippedJoin {
                 let changed = change.node().clone();
                 let new_node = parent_node.clone().with(
                     &self.relationship_name,
-                    Rc::new(move || from_vec(vec![changed.clone()])),
+                    Rc::new(move |_| from_vec(vec![changed.clone()])),
                 );
                 if change_type == ChangeType::Add {
                     self.index_parent_row(&parent_node.row);

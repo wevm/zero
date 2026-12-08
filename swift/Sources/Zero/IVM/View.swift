@@ -115,7 +115,7 @@ enum ViewApply {
           guard let childSchema = schema.relationship(name) else {
             preconditionFailure("missing relationship schema \(name)")
           }
-          for child in stream() {
+          for child in stream(false) {
             changed =
               apply(&parent, isAdd ? .add(child) : .remove(child), childSchema, name, format)
               || changed
@@ -354,12 +354,12 @@ enum ViewApply {
         // value is null gets no row from the Join, but SQL still gives it 0
         // or null.
         entry.relationships[name] = .empty(childFormat)
-        for child in stream() {
+        for child in stream(false) {
           apply(&entry, .add(child), childSchema, name, childFormat)
         }
       } else {
         var list: [ViewEntry] = []
-        for child in stream() {
+        for child in stream(false) {
           let pos = search(list, child.row, childSchema.compareRows)
           if pos >= 0 {
             list[pos].refCount += 1

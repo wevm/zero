@@ -191,9 +191,8 @@ final class Join: Input {
   }
 
   func processParentNode(_ parentNodeRow: Row, _ parentNodeRelations: Relationships) -> Node {
-    let childStream: () -> NodeStream = { [self] in
+    let childStream: Relationships.Stream = { [self] countOnly in
       let constraint = buildJoinConstraint(parentNodeRow, parentKey, childKey)
-      let stream = constraint.map { child.fetch(FetchRequest(constraint: $0)) } ?? .empty
       // The parent has yet to get the in-progress child change if it comes
       // after the current position and a parent fetch of the push yields it.
       let inPushQueue =
@@ -204,13 +203,16 @@ final class Join: Input {
       if let inprogress = inprogressChildChange,
         isJoinMatch(parentNodeRow, parentKey, inprogress.node.row, childKey), inPushQueue
       {
+        // The overlay needs the child rows, so countOnly is not forwarded.
+        let stream = constraint.map { child.fetch(FetchRequest(constraint: $0)) } ?? .empty
         let childSchema = child.getSchema()
         if childSchema.sort == nil {
           return generateWithOverlayUnordered(stream, inprogress, childSchema)
         }
         return generateWithOverlay(stream, inprogress, childSchema)
       }
-      return stream
+      return constraint.map { child.fetch(FetchRequest(constraint: $0, countOnly: countOnly)) }
+        ?? .empty
     }
     var relationships = parentNodeRelations
     relationships[relationshipName] = childStream

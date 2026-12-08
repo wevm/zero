@@ -218,12 +218,12 @@ fn initialize_relationships(
             // correlation value is null gets no row from the Join, but SQL
             // still gives it 0 or null.
             entry.set(name, ViewValue::empty(child_format));
-            for child in stream() {
+            for child in stream(false) {
                 apply(entry, &Change::Add(child), child_schema, name, child_format);
             }
         } else {
             let mut list: Vec<ViewEntry> = Vec::new();
-            for child in stream() {
+            for child in stream(false) {
                 match search(&list, &child.row, &child_schema.compare_rows) {
                     Ok(pos) => list[pos].ref_count += 1,
                     Err(pos) => list.insert(pos, new_entry(&child, child_schema, child_format)),
@@ -250,7 +250,7 @@ pub fn apply(
                 let mut changed = false;
                 for (name, stream) in node.relationships.iter() {
                     let child_schema = child_schema(schema, name);
-                    for child in stream() {
+                    for child in stream(false) {
                         let c = if is_add {
                             Change::Add(child)
                         } else {

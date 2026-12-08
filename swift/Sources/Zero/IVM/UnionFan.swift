@@ -366,7 +366,7 @@ func pushWitnessDeltas(
   _ pusher: any InputBase
 ) {
   for (name, children) in node.relationships where isBranchRel(name) {
-    for child in children() {
+    for child in children(false) {
       output.push(
         .child(
           node,
@@ -425,6 +425,6 @@ func makeAddEmptyRelationships(_ schema: SourceSchema, _ change: Change) -> Chan
 /// Adds an empty stream for each of `names` that `relationships` lacks.
 func mergeEmpty(_ relationships: inout Relationships, _ names: [String]) {
   for name in names where relationships[name] == nil {
-    relationships[name] = { .empty }
+    relationships[name] = { _ in .empty }
   }
 }

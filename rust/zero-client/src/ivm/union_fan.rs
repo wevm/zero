@@ -585,7 +585,7 @@ pub fn push_witness_deltas(
         if !is_branch_rel(name) {
             continue;
         }
-        for child in children() {
+        for child in children(false) {
             let change = if change_type == ChangeType::Add {
                 Change::Add(child)
             } else {
@@ -679,7 +679,7 @@ pub fn make_add_empty_relationships(schema: &SourceSchema, change: Change) -> Ch
 pub fn merge_empty(relationships: &mut Relationships, names: &[String]) {
     for name in names {
         if relationships.get(name).is_none() {
-            relationships.set(name, Some(Rc::new(empty)));
+            relationships.set(name, Some(Rc::new(|_| empty())));
         }
     }
 }
