@@ -274,6 +274,10 @@ package final class VirtualizerCore<
 
   private weak var host: (any VirtualHost)?
   private var programmaticScroll = false
+  // The space before the rows changed since the host laid them out: until
+  // the next layout moves them back, they aren't where paging would read
+  // them.
+  private var respaced = false
   // Entry calls under way, and a scroll the host reported during our own
   // write, delivered when the outermost one ends, as a browser delivers the
   // scroll event after the task that wrote the offset.
@@ -730,8 +734,9 @@ package final class VirtualizerCore<
       resetSettleTimer()
     }
     // Space that takes up rows moving moves them back on the next layout:
-    // the rows aren't where paging would read them until then.
-    var respaced = measureAndCompensate()
+    // the rows aren't where paging would read them until then, nor where the
+    // scroll that drops the space, delivered once this returns, reads them.
+    respaced = measureAndCompensate()
     if dropSpaceBefore() { respaced = true }
     reanchorPastDeletedTarget()
     restoreOrReset()
@@ -746,7 +751,7 @@ package final class VirtualizerCore<
     numberFromCount()
     resolveProbe()
     repinToBottom()
-    if !respaced { evaluatePaging() }
+    evaluatePaging()
     persist(onlyIfChanged: true)
   }
 
@@ -1503,7 +1508,8 @@ package final class VirtualizerCore<
     // On the rows the client has, without waiting for the server to confirm
     // them: a round trip a page is slower than a fling. Toward an end the
     // client has no rows past, it waits for the server, which may have some.
-    guard rowsAnswerQuery, !rows.rowsEmpty, !programmaticScroll, !landing, let host else { return }
+    guard rowsAnswerQuery, !rows.rowsEmpty, !programmaticScroll, !landing, !respaced, let host
+    else { return }
     let visible = visibleIndexRange(host)
     let threshold = max(options.overscan, nearPageEdgeThreshold(pageSize))
 

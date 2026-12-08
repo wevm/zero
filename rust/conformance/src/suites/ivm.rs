@@ -61,6 +61,12 @@ pub fn suites() -> Vec<Suite> {
         },
         Suite {
             variant: None,
+            file: "harden-ivm-pinned",
+            source: Source::Checked,
+            check: harden,
+        },
+        Suite {
+            variant: None,
             file: "restored-ivm",
             source: Source::Checked,
             check: restored,

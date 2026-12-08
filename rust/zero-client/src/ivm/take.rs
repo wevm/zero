@@ -428,7 +428,10 @@ impl Take {
         let Some(state) = state else {
             return;
         };
-        let bound = state.bound.clone().expect("Bound should be set");
+        // JS asserts, so the push throws: report it rather than panic.
+        let Some(bound) = state.bound.clone() else {
+            return report("Bound should be set");
+        };
         let compare = self.compare_rows();
         let old_cmp = compare(&old_node.row, &bound);
         let new_cmp = compare(&node.row, &bound);

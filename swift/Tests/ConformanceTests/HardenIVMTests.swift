@@ -18,6 +18,7 @@ struct HardenIVMTests {
     "Singular relationship",
     "node does not exist",
     "old node does not exist",
+    "Bound should be set",
   ]
 
   static let comparableErrors = [
@@ -206,5 +207,10 @@ struct HardenIVMTests {
 
   @Test(.enabled(if: Vectors.generatedAvailable)) func hardenSpecialNumbers() throws {
     try Self.runAll(try Vectors.generatedFile("harden-ivm-special"))
+  }
+
+  /// Cases the nightly runs found (`vectors/harden-ivm-pinned.json`).
+  @Test func hardenPinned() throws {
+    try Self.runAll(try Vectors.file("harden-ivm-pinned"))
   }
 }

@@ -277,7 +277,9 @@ model.
   and tags numbers JSON can't carry. Errors are compared by message,
   including JS's internal assertions: Rust reports "Unexpected early return
   prevented full hydration" where JS's `Take` and `Cap` assert it, which the
-  Swift client skips.
+  Swift client skips, and "Bound should be set" where JS's `Take` asserts it
+  on an edit, as Swift does. `vectors/harden-ivm-pinned.json` keeps the cases
+  the nightly runs found.
 - The restored zql vectors (`restored-ivm`, `restored-ivm-rebaselined`,
   `generated/restored-chinook-decpush`) carry JS's AST and format instead of
   a program, with the case's own sources (or the chinook fuzzer's mini data)

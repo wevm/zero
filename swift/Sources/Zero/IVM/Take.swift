@@ -222,7 +222,8 @@ final class Take: Operator, TakeBoundProvider {
     }
     let (maybeState, key, constraint) = stateAndConstraint(oldNode.row)
     guard let state = maybeState else { return }
-    guard let bound = state.bound else { preconditionFailure("Bound should be set") }
+    // JS asserts, so the push throws: report it rather than trap.
+    guard let bound = state.bound else { return PipelineFailure.report("Bound should be set") }
     let compareRows = getSchema().compareRows
     let oldCmp = compareRows(oldNode.row, bound)
     let newCmp = compareRows(node.row, bound)
