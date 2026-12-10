@@ -1,5 +1,11 @@
 # zero-swift
 
+## 0.10.7
+
+### Patch Changes
+
+- aab6e19: `VirtualList` no longer stays scrolled past the end of its rows when they get shorter while it lays out: a layout pass that ran out of rounds before it brought the offset back left it there, and the next pass took it for the scroll view's own bounce and kept it until the user scrolled.
+
 ## 0.10.6
 
 ### Patch Changes
