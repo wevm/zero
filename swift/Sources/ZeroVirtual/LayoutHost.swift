@@ -85,6 +85,9 @@ package final class LayoutHost: VirtualHost {
   /// A pass left rows near the viewport unmeasured, and the next frame will
   /// lay out again.
   private var framePending = false
+  /// How far past the content's end the view itself took the offset: its
+  /// bounce, as a fling or a pull carries it past the last row.
+  private var bounce = 0.0
 
   package init() {}
 
@@ -135,18 +138,23 @@ package final class LayoutHost: VirtualHost {
       frameStarted = false
       deadline = now() + frameBudget
     }
+    var viewScrolled = false
     if scrolled {
       scrolled = false
     } else if offset != scrollOffset {
       // The user's scroll, reported with the rows where they were: the core
       // takes its anchor from them before new rows move it.
       scrollOffset = offset
+      viewScrolled = true
       didScroll()
     }
-    // How far past the content's end the view itself took the offset, as
-    // laid out last: its bounce, as a fling or a pull carries it past the
-    // last row. The view springs back from it, as at the top.
-    let bounce = max(0, scrollOffset - max(0, contentHeight - viewportHeight))
+    // How far past the content's end the offset is, as laid out last. The
+    // view's scroll there is its bounce, which it springs back from, as at
+    // the top. An offset a pass left there, as one that ran out of rounds
+    // before it came back within a content that shrank, is no bounce: it
+    // comes back now.
+    let pastEnd = max(0, scrollOffset - max(0, contentHeight - viewportHeight))
+    bounce = viewScrolled ? pastEnd : min(bounce, pastEnd)
     // After the user's scroll, which was at the viewport it had: the core's
     // scroll about the new size (back to the bottom, stuck there) is the
     // offset this pass applies.
