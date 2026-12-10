@@ -21,8 +21,10 @@ import Testing
   /// when rows inserted above pushed them out of the page (#94). 324047:
   /// rows on screen moved when the space over its estimate above them went
   /// at rest, as the scroll that went with it paged from where the rows were
-  /// before the space went.
-  @Test("seeds that once failed", arguments: [760, 324047] as [UInt64])
+  /// before the space went. 240152: the offset stayed past the content's end
+  /// after a pass ran out of rounds while the content shrank under it, as the
+  /// next pass took the overshoot for the view's own bounce.
+  @Test("seeds that once failed", arguments: [760, 324047, 240152] as [UInt64])
   func knownSeed(_ seed: UInt64) {
     if let failure = Fuzzer.failure(seed: seed) { Issue.record("seed \(seed): \(failure)") }
   }
