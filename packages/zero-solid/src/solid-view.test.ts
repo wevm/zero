@@ -30,6 +30,7 @@ import {Take} from '../../zql/src/ivm/take.ts';
 import {createSource} from '../../zql/src/ivm/test/source-factory.ts';
 import {idSymbol, refCountSymbol, unreachable} from './bindings.ts';
 import {SolidView, createSolidViewFactory, type State} from './solid-view.ts';
+import {createViewStore} from './view-store.ts';
 import type {EntryList} from './zero.ts';
 import {
   createSchema,
@@ -76,7 +77,7 @@ test('basics', () => {
     onDestroy,
     queryComplete,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -147,7 +148,7 @@ test('single-format', () => {
     () => {},
     true,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -204,7 +205,7 @@ test('hydrate-empty', () => {
     onDestroy,
     queryComplete,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -248,7 +249,7 @@ test.each([
       () => {},
       true,
       () => {},
-      setState,
+      createViewStore(setState),
       () => {},
     );
     expect(data()).toBe(empty);
@@ -316,7 +317,7 @@ test('tree', () => {
     () => {},
     true,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -670,7 +671,7 @@ test('tree-single', () => {
     () => {},
     true,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -795,7 +796,7 @@ test('collapse', () => {
     () => {},
     true,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -1306,7 +1307,7 @@ test('collapse-single', () => {
     () => {},
     true,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -1395,7 +1396,7 @@ test('basic with edit pushes', () => {
     () => {},
     true,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -1473,7 +1474,7 @@ test('edit trigger reactivity at the column level', () => {
     () => {},
     true,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -1638,7 +1639,7 @@ test('tree edit', () => {
     () => {},
     true,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -1891,7 +1892,7 @@ test('edit to change the order', () => {
     () => {},
     true,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -1998,7 +1999,7 @@ test('edit to preserve relationships', () => {
     () => {},
     true,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -2219,7 +2220,7 @@ test('edit leaf', () => {
     () => {},
     true,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -2479,7 +2480,7 @@ test('queryComplete promise', async () => {
     () => {},
     queryCompleteResolver.promise,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -2532,7 +2533,7 @@ test('cached result type', async () => {
     () => {},
     queryCompleteResolver.promise,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -2581,7 +2582,7 @@ test('cached result type waits for uncommitted rows', () => {
     () => {},
     resolver<true>().promise,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -2635,7 +2636,7 @@ test('holdData makes a result type transition wait for the commit without rows',
     () => {},
     resolver<true>().promise,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -2677,7 +2678,7 @@ test('holdData makes an error wait for the commit', async () => {
     () => {},
     queryComplete.promise,
     () => {},
-    setState,
+    createViewStore(setState),
     () => {},
   );
 
@@ -2726,7 +2727,7 @@ test('factory', () => {
     {type: 'unknown'},
   ]);
 
-  const view: SolidView = createSolidViewFactory(setState)(
+  const view: SolidView = createSolidViewFactory(createViewStore(setState))(
     undefined as unknown as Query<'test', typeof schema, TestReturn>,
     ms.connect([
       ['b', 'asc'],
@@ -2744,4 +2745,47 @@ test('factory', () => {
   expect(onDestroy).not.toHaveBeenCalled();
   view.destroy();
   expect(onDestroy).toHaveBeenCalledTimes(1);
+});
+
+test('a destroyed view does not publish the completion of its query', async () => {
+  // The store outlives the view: useQuery hands the same one to the view of
+  // the next query. A query that completes, or fails, after its view was
+  // destroyed must not be reported as the outcome of that next query.
+  const ms = new MemorySource(
+    'table',
+    {a: {type: 'number'}, b: {type: 'string'}},
+    ['a'],
+  );
+  consume(ms.push(makeSourceChangeAdd({a: 1, b: 'a'})));
+
+  const [state, setState] = createStore<State>([
+    {'': undefined},
+    {type: 'unknown'},
+  ]);
+  const newView = (queryComplete: Promise<true>) =>
+    new SolidView(
+      ms.connect([['a', 'asc']]),
+      () => {},
+      {singular: false, relationships: {}},
+      () => {},
+      queryComplete,
+      () => {},
+      createViewStore(setState),
+      () => {},
+    );
+
+  for (const settle of ['resolve', 'reject'] as const) {
+    const first = resolver<true>();
+    const view = newView(first.promise);
+    if (settle === 'resolve') {
+      first.resolve(true);
+    } else {
+      first.reject({error: 'app', id: 'q', name: 'q', message: 'no'});
+    }
+    view.destroy();
+
+    newView(resolver<true>().promise);
+    await new Promise(r => setTimeout(r, 0));
+    expect(state[1]).toEqual({type: 'unknown'});
+  }
 });
