@@ -27,8 +27,10 @@ import Testing
   /// space above the list's first row, off screen, after a delete took the
   /// rows above a page's start row, which no client sees until it pages back
   /// up to them; the check now asks only for space the client can know of.
+  /// 372824: a jump that landed short never settled, as it lined up again
+  /// from rows the next layout moved, which space above them took up.
   @Test(
-    "seeds that once failed", arguments: [760, 324047, 240152, 222287, 369596] as [UInt64])
+    "seeds that once failed", arguments: [760, 324047, 240152, 222287, 369596, 372824] as [UInt64])
   func knownSeed(_ seed: UInt64) {
     if let failure = Fuzzer.failure(seed: seed) { Issue.record("seed \(seed): \(failure)") }
   }

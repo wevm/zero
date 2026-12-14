@@ -1457,7 +1457,10 @@ package final class VirtualizerCore<
   /// A jump that landed short scrolls on to its row as the rows loaded past
   /// the ones it was clamped at make room.
   private func lineUpAgain() {
-    guard let p = realign, target == nil, let host else { return }
+    // Not until the space that took up a move is laid out: the rows aren't
+    // where it would line them up from, nor where it would pick the row to
+    // hold still from once it scrolls.
+    guard let p = realign, target == nil, !respaced, let host else { return }
     guard isListContextCurrent, let f = findTarget(host, p) else {
       realign = nil
       return
