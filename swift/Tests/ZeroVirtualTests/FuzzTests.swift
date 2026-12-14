@@ -29,8 +29,12 @@ import Testing
   /// up to them; the check now asks only for space the client can know of.
   /// 372824: a jump that landed short never settled, as it lined up again
   /// from rows the next layout moved, which space above them took up.
+  /// 372859, 389771: rows on screen moved when rows inserted above pushed
+  /// them out of the page, as the row that held them in place went with
+  /// them.
   @Test(
-    "seeds that once failed", arguments: [760, 324047, 240152, 222287, 369596, 372824] as [UInt64])
+    "seeds that once failed",
+    arguments: [760, 324047, 240152, 222287, 369596, 372824, 372859, 389771] as [UInt64])
   func knownSeed(_ seed: UInt64) {
     if let failure = Fuzzer.failure(seed: seed) { Issue.record("seed \(seed): \(failure)") }
   }

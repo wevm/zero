@@ -445,6 +445,14 @@ package final class VirtualizerCore<
       return
     }
     spaceAfterAdjust = oldSpace + to.maxY - from.maxY - estimatedSpaceAfter
+    // The reference row among the rows gone, as when they were the rows on
+    // screen: the space they stand in moves with the last row left, so that
+    // row is the reference, where it was laid out. Rows added above move it,
+    // and the scroll that keeps it in place keeps the rows on screen there.
+    if let key = anchorKey, let gone = frame(host, key: key), gone.minY >= from.maxY {
+      anchorKey = AnyHashable(newLast)
+      anchorOffset -= gone.minY - from.minY
+    }
   }
 
   /// Keeps the space before the rows where it was through new rows: less
