@@ -35,17 +35,13 @@ export function publishedSchemaQuery(
   //   generated columns from the list.
   return (
     /*sql*/ `
-WITH published_columns AS (SELECT 
+WITH RECURSIVE published_columns AS (SELECT 
   pc.oid::int8 AS "oid",
   nspname AS "schema",
   pc.relnamespace::int8 AS "schemaOID" ,
   pc.relname AS "name", 
   pc.relreplident AS "replicaIdentity",
-  -- The partitions that hold the rows of a partitioned table.
-  CASE WHEN pc.relkind = 'p' THEN ARRAY(
-    SELECT relid::oid::int8 FROM pg_partition_tree(pc.oid)
-      WHERE isleaf ORDER BY 1
-  ) END AS "partitions",
+  pc.relkind AS "kind",
   attnum AS "pos", 
   attname AS "col", 
   -- A type name is a label on the replica, in which '|' delimits the attributes
@@ -89,13 +85,30 @@ WHERE pb.pubname IN (${literal(publications)}) AND
       (current_setting('server_version_num')::int >= 160000 OR attgenerated = '')
 ORDER BY nspname, pc.relname),
 
+-- Maps the type of each published column (the root) to itself and to the types
+-- that it is an array of or a domain over. Walking down from the published
+-- types, once for each, allows pg_type to be looked up by oid. It has no index
+-- for walking up from a type to its arrays and domains.
+published_types(root, oid) AS (
+  SELECT DISTINCT "typeOID"::oid, "typeOID"::oid FROM published_columns
+  UNION
+  SELECT root, CASE WHEN t.typtype = 'd' THEN t.typbasetype ELSE t.typelem END
+    FROM published_types JOIN pg_type t ON t.oid = published_types.oid
+    WHERE t.typtype = 'd' OR (t.typcategory = 'A' AND t.typelem != 0)
+),
+
 tables AS (SELECT json_build_object(
   'oid', "oid",
   'schema', "schema", 
   'schemaOID', "schemaOID",
   'name', "name", 
   'replicaIdentity', "replicaIdentity",
-  'partitions', "partitions",
+  -- The partitions that hold the rows of a partitioned table. These are listed
+  -- here, once per table, rather than in every row of published_columns.
+  'partitions', CASE WHEN "kind" = 'p' THEN ARRAY(
+    SELECT relid::oid::int8 FROM pg_partition_tree("oid"::oid::regclass)
+      WHERE isleaf ORDER BY 1
+  ) END,
   'columns', json_object_agg(
     DISTINCT
     col,
@@ -127,7 +140,7 @@ tables AS (SELECT json_build_object(
     jsonb_build_object('rowFilter', "rowFilter")
   )
 ) AS "table" FROM published_columns 
-  GROUP BY "schema", "schemaOID", "name", "oid", "replicaIdentity", "partitions"),
+  GROUP BY "schema", "schemaOID", "name", "oid", "replicaIdentity", "kind"),
   ` +
     // Note: pg_attribute contains column names for tables and for indexes.
     // However, the latter does not get updated when a column in a table is
@@ -148,9 +161,9 @@ tables AS (SELECT json_build_object(
     //   incorrectly included in pg_publication_tables.attnames
     /*sql*/ `
   indexed_columns AS (SELECT
-      pg_indexes.schemaname as "schema",
-      pg_indexes.tablename as "tableName",
-      pg_indexes.indexname as "name",
+      pg_namespace.nspname as "schema",
+      tc.relname as "tableName",
+      pc.relname as "name",
       index_column.name as "col",
       CASE WHEN pg_index.indoption[index_column.pos-1] & 1 = 1 THEN 'DESC' ELSE 'ASC' END as "dir",
       -- Partial indexes are always reported as non-unique. Nothing on the
@@ -176,26 +189,21 @@ tables AS (SELECT json_build_object(
       pg_index.indisreplident as "isReplicaIdentity",
       pg_index.indimmediate as "isImmediate",
       pg_get_expr(pg_index.indpred, pg_index.indrelid, false) as "predicateSQL"
-    FROM pg_indexes
-    JOIN pg_namespace ON pg_indexes.schemaname = pg_namespace.nspname
-    JOIN pg_class pc ON
-      pc.relname = pg_indexes.indexname
-      AND pc.relnamespace = pg_namespace.oid
-    JOIN pg_publication_tables as pb ON 
-      pb.schemaname = pg_indexes.schemaname AND 
-      pb.tablename = pg_indexes.tablename
-    JOIN pg_index ON pg_index.indexrelid = pc.oid
+    -- Starts from the published tables and joins their indexes by OID, rather
+    -- than through pg_indexes, whose index names only match after comparing
+    -- every index in a schema with every relation in it.
+    FROM pg_publication_tables as pb
+    JOIN pg_namespace ON pg_namespace.nspname = pb.schemaname
+    JOIN pg_class tc ON tc.relnamespace = pg_namespace.oid
+      AND tc.relname = pb.tablename
+      AND tc.relkind IN ('r', 'm', 'p')
+    JOIN pg_index ON pg_index.indrelid = tc.oid
+    JOIN pg_class pc ON pc.oid = pg_index.indexrelid AND pc.relkind IN ('i', 'I')
     JOIN LATERAL (
       SELECT array_agg(attname) as attnames, array_agg(attgenerated != '') as generated,
           -- numeric, time and timetz, and the arrays of and domains over them
-          bool_or(EXISTS (
-            WITH RECURSIVE types(oid) AS (
-              SELECT atttypid
-              UNION ALL
-              SELECT CASE WHEN t.typtype = 'd' THEN t.typbasetype ELSE t.typelem END
-                FROM types JOIN pg_type t ON t.oid = types.oid
-                WHERE t.typtype = 'd' OR (t.typcategory = 'A' AND t.typelem != 0)
-            ) SELECT 1 FROM types WHERE types.oid IN (1700, 1083, 1266)
+          bool_or(atttypid IN (
+            SELECT root FROM published_types WHERE oid IN (1700, 1083, 1266)
           )) as lossy
         FROM pg_attribute
         WHERE attrelid = pg_index.indrelid
@@ -215,9 +223,9 @@ tables AS (SELECT json_build_object(
       AND indexed.attnames <@ pb.attnames
       AND (current_setting('server_version_num')::int >= 160000 OR false = ALL(indexed.generated))
     ORDER BY
-      pg_indexes.schemaname,
-      pg_indexes.tablename,
-      pg_indexes.indexname,
+      pg_namespace.nspname,
+      tc.relname,
+      pc.relname,
       index_column.pos ASC),
   
     indexes AS (SELECT json_build_object(
