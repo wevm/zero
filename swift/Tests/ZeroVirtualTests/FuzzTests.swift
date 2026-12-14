@@ -23,8 +23,12 @@ import Testing
   /// at rest, as the scroll that went with it paged from where the rows were
   /// before the space went. 240152: the offset stayed past the content's end
   /// after a pass ran out of rounds while the content shrank under it, as the
-  /// next pass took the overshoot for the view's own bounce.
-  @Test("seeds that once failed", arguments: [760, 324047, 240152] as [UInt64])
+  /// next pass took the overshoot for the view's own bounce. 222287, 369596:
+  /// space above the list's first row, off screen, after a delete took the
+  /// rows above a page's start row, which no client sees until it pages back
+  /// up to them; the check now asks only for space the client can know of.
+  @Test(
+    "seeds that once failed", arguments: [760, 324047, 240152, 222287, 369596] as [UInt64])
   func knownSeed(_ seed: UInt64) {
     if let failure = Fuzzer.failure(seed: seed) { Issue.record("seed \(seed): \(failure)") }
   }
@@ -254,7 +258,15 @@ struct Fuzzer {
       if h.data[i..<min(h.data.count, i + s.items.count)].map(\.id) != s.items.map(\.key) {
         problems.append("the loaded rows aren't a run of the list")
       }
-      if i == 0, s.spaceBefore > 0.5 {
+      // A page from a start row holds only rows after it, so it doesn't
+      // change when rows before it go: the client learns they went once it
+      // pages back up to them, as zero-virtual does, and until then the
+      // space above the rows stands for them. That space mustn't show on
+      // screen, and a window numbered from the list's start, which the
+      // client knows is there, has none.
+      if i == 0, s.spaceBefore > 0.5,
+        f.index == 0 || frames.first.map({ $0.minY > offset + 0.5 }) == true
+      {
         problems.append("\(s.spaceBefore) of space above the first row")
       }
     }
