@@ -68,7 +68,8 @@ package final class LayoutHost: VirtualHost {
   package var frameBudget = 0.004
 
   private var frames: [VirtualRowFrame] = []
-  /// The rows' heights as last measured, for when they're out of reach.
+  /// Keep measured heights even after rows leave the page. When they return,
+  /// an estimate that leaves the content short can clamp the scroll offset.
   private var heights: [AnyHashable: Double] = [:]
   /// The rows the last placing measured.
   private var measured: Set<AnyHashable> = []
@@ -259,7 +260,6 @@ package final class LayoutHost: VirtualHost {
     let reach = reach
     let screen = screen
     let estimate = estimatedRowHeight()
-    var known: [AnyHashable: Double] = [:]
     var y = headerHeight + r.before
     frames = r.keys.map { item in
       var height = heights[item.key] ?? estimate
@@ -267,13 +267,12 @@ package final class LayoutHost: VirtualHost {
         let onScreen = y <= screen.upperBound && y + height >= screen.lowerBound
         if heights[item.key] != nil || onScreen {
           height = measure(item.key)
+          heights[item.key] = height
           measured.insert(item.key)
         }
       }
-      if measured.contains(item.key) || heights[item.key] != nil { known[item.key] = height }
       defer { y += height }
       return VirtualRowFrame(index: item.index, key: item.key, minY: y, maxY: y + height)
     }
-    heights = known
   }
 }
