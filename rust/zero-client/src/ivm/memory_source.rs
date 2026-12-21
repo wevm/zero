@@ -487,8 +487,11 @@ impl MemorySource {
         if let SourceChange::Edit { row, old_row } = &change {
             let should_split = self.state.borrow().connections.iter().any(|conn| {
                 conn.split_edit_keys.as_ref().is_some_and(|keys| {
+                    // Not `values_equal`: that has join semantics, where null
+                    // doesn't equal null, and a key that stays null hasn't
+                    // changed.
                     keys.iter()
-                        .any(|k| !values_equal(row.get(k), old_row.get(k)))
+                        .any(|k| !identical(Some(value(row, k)), Some(value(old_row, k))))
                 })
             });
             if should_split {
