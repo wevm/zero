@@ -313,7 +313,12 @@ package final class MemorySource: Source {
     if case .edit(let row, let oldRow) = change {
       for conn in connections {
         if let keys = conn.splitEditKeys {
-          for key in keys where !ValueCompare.equal(row[key], oldRow[key]) {
+          // Not `ValueCompare.equal`: that has join semantics, where null
+          // doesn't equal null, and a key that stays null hasn't changed.
+          for key in keys
+          where !ValueCompare.identical(
+            ValueCompare.value(row, key), ValueCompare.value(oldRow, key))
+          {
             shouldSplitEdit = true
             break
           }
