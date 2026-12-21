@@ -1757,26 +1757,8 @@
               "type": "simple",
               "op": "=",
               "left": {
-                "type": "column",
-                "name": "name"
-              },
-              "right": {
                 "type": "literal",
-                "value": "n"
-              }
-            },
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "json",
-                "value": {
-                  "type": "column",
-                  "name": "id"
-                },
-                "path": [
-                  "a"
-                ]
+                "value": 1
               },
               "right": {
                 "type": "literal",
@@ -1793,8 +1775,7 @@
                   "name": "metadata"
                 },
                 "path": [
-                  "a",
-                  0
+                  "b"
                 ]
               },
               "right": {
@@ -1850,7 +1831,8 @@
                   "name": "metadata"
                 },
                 "path": [
-                  "b"
+                  "a",
+                  0
                 ]
               },
               "right": {
@@ -1862,18 +1844,36 @@
               "type": "simple",
               "op": "=",
               "left": {
-                "type": "literal",
-                "value": 1
+                "type": "json",
+                "value": {
+                  "type": "column",
+                  "name": "id"
+                },
+                "path": [
+                  "a"
+                ]
               },
               "right": {
                 "type": "literal",
                 "value": 1
               }
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "name"
+              },
+              "right": {
+                "type": "literal",
+                "value": "n"
+              }
             }
           ]
         }
       },
-      "hash": "0fm392108mwq2c",
+      "hash": "1auawuf0xvmxlm",
       "mapError": "column \"id\" of \"user\" table is not a json column"
     },
     {

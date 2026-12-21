@@ -243,33 +243,33 @@
           "type": "and",
           "conditions": [
             {
-              "type": "simple",
-              "op": "<",
-              "left": {
-                "type": "column",
-                "name": "a"
-              },
-              "right": {
-                "type": "literal",
-                "value": 5
-              }
-            },
-            {
-              "type": "simple",
-              "op": "IN",
-              "left": {
-                "type": "column",
-                "name": "a"
-              },
-              "right": {
-                "type": "literal",
-                "value": [
-                  "b",
-                  "a",
-                  1,
-                  true
-                ]
-              }
+              "type": "or",
+              "conditions": [
+                {
+                  "type": "simple",
+                  "op": "=",
+                  "left": {
+                    "type": "column",
+                    "name": "x"
+                  },
+                  "right": {
+                    "type": "literal",
+                    "value": "b"
+                  }
+                },
+                {
+                  "type": "simple",
+                  "op": "=",
+                  "left": {
+                    "type": "column",
+                    "name": "x"
+                  },
+                  "right": {
+                    "type": "literal",
+                    "value": "a"
+                  }
+                }
+              ]
             },
             {
               "type": "correlatedSubquery",
@@ -290,6 +290,18 @@
               "op": "EXISTS"
             },
             {
+              "type": "simple",
+              "op": "<",
+              "left": {
+                "type": "column",
+                "name": "a"
+              },
+              "right": {
+                "type": "literal",
+                "value": 5
+              }
+            },
+            {
               "type": "correlatedSubquery",
               "related": {
                 "correlation": {
@@ -308,33 +320,21 @@
               "op": "NOT EXISTS"
             },
             {
-              "type": "or",
-              "conditions": [
-                {
-                  "type": "simple",
-                  "op": "=",
-                  "left": {
-                    "type": "column",
-                    "name": "x"
-                  },
-                  "right": {
-                    "type": "literal",
-                    "value": "a"
-                  }
-                },
-                {
-                  "type": "simple",
-                  "op": "=",
-                  "left": {
-                    "type": "column",
-                    "name": "x"
-                  },
-                  "right": {
-                    "type": "literal",
-                    "value": "b"
-                  }
-                }
-              ]
+              "type": "simple",
+              "op": "IN",
+              "left": {
+                "type": "column",
+                "name": "a"
+              },
+              "right": {
+                "type": "literal",
+                "value": [
+                  "b",
+                  "a",
+                  1,
+                  true
+                ]
+              }
             }
           ]
         },
@@ -384,7 +384,7 @@
           }
         ]
       },
-      "hash": "1p4ynu31v095cu"
+      "hash": "1chfp4s0otjvai"
     },
     {
       "ast": {
@@ -623,6 +623,19 @@
                       "conditions": [
                         {
                           "type": "simple",
+                          "op": "IN",
+                          "left": {
+                            "type": "static",
+                            "anchor": "authData",
+                            "field": "sub"
+                          },
+                          "right": {
+                            "type": "literal",
+                            "value": null
+                          }
+                        },
+                        {
+                          "type": "simple",
                           "op": "ILIKE",
                           "left": {
                             "type": "column",
@@ -635,19 +648,6 @@
                               "a",
                               "c"
                             ]
-                          }
-                        },
-                        {
-                          "type": "simple",
-                          "op": "IN",
-                          "left": {
-                            "type": "static",
-                            "anchor": "authData",
-                            "field": "sub"
-                          },
-                          "right": {
-                            "type": "literal",
-                            "value": null
                           }
                         }
                       ]
@@ -685,20 +685,6 @@
                 "conditions": [
                   {
                     "type": "simple",
-                    "op": "NOT LIKE",
-                    "left": {
-                      "type": "column",
-                      "name": "id"
-                    },
-                    "right": {
-                      "type": "literal",
-                      "value": [
-                        "é"
-                      ]
-                    }
-                  },
-                  {
-                    "type": "simple",
                     "op": "IS NOT",
                     "left": {
                       "type": "column",
@@ -707,6 +693,18 @@
                     "right": {
                       "type": "literal",
                       "value": null
+                    }
+                  },
+                  {
+                    "type": "simple",
+                    "op": "NOT LIKE",
+                    "left": {
+                      "type": "literal",
+                      "value": "é"
+                    },
+                    "right": {
+                      "type": "literal",
+                      "value": "a"
                     }
                   },
                   {
@@ -729,12 +727,14 @@
                     "type": "simple",
                     "op": "NOT LIKE",
                     "left": {
-                      "type": "literal",
-                      "value": "é"
+                      "type": "column",
+                      "name": "id"
                     },
                     "right": {
                       "type": "literal",
-                      "value": "a"
+                      "value": [
+                        "é"
+                      ]
                     }
                   }
                 ]
@@ -761,7 +761,7 @@
           ]
         ]
       },
-      "hash": "19m01ea0docht0"
+      "hash": "0eoxcwm0i6agiy"
     },
     {
       "ast": {
@@ -1035,76 +1035,6 @@
           "type": "and",
           "conditions": [
             {
-              "type": "simple",
-              "op": "ILIKE",
-              "left": {
-                "type": "column",
-                "name": "a"
-              },
-              "right": {
-                "type": "literal",
-                "value": [
-                  1.5,
-                  "a",
-                  -1
-                ]
-              }
-            },
-            {
-              "type": "simple",
-              "op": ">",
-              "left": {
-                "type": "column",
-                "name": "createdAt"
-              },
-              "right": {
-                "type": "static",
-                "anchor": "preMutationRow",
-                "field": [
-                  "a",
-                  "c"
-                ]
-              }
-            },
-            {
-              "type": "simple",
-              "op": "NOT LIKE",
-              "left": {
-                "type": "column",
-                "name": "é"
-              },
-              "right": {
-                "type": "literal",
-                "value": [
-                  -2147483649
-                ]
-              }
-            },
-            {
-              "type": "simple",
-              "op": "IS NOT",
-              "left": {
-                "type": "literal",
-                "value": -1
-              },
-              "right": {
-                "type": "literal",
-                "value": -2147483649
-              }
-            },
-            {
-              "type": "simple",
-              "op": "LIKE",
-              "left": {
-                "type": "literal",
-                "value": []
-              },
-              "right": {
-                "type": "literal",
-                "value": -2147483649
-              }
-            },
-            {
               "type": "correlatedSubquery",
               "related": {
                 "correlation": {
@@ -1150,6 +1080,48 @@
               "scalar": true
             },
             {
+              "type": "simple",
+              "op": "LIKE",
+              "left": {
+                "type": "literal",
+                "value": []
+              },
+              "right": {
+                "type": "literal",
+                "value": -2147483649
+              }
+            },
+            {
+              "type": "simple",
+              "op": "NOT LIKE",
+              "left": {
+                "type": "column",
+                "name": "é"
+              },
+              "right": {
+                "type": "literal",
+                "value": [
+                  -2147483649
+                ]
+              }
+            },
+            {
+              "type": "simple",
+              "op": ">",
+              "left": {
+                "type": "column",
+                "name": "createdAt"
+              },
+              "right": {
+                "type": "static",
+                "anchor": "preMutationRow",
+                "field": [
+                  "a",
+                  "c"
+                ]
+              }
+            },
+            {
               "type": "correlatedSubquery",
               "related": {
                 "correlation": {
@@ -1186,6 +1158,34 @@
               "op": "NOT EXISTS"
             },
             {
+              "type": "simple",
+              "op": "IS NOT",
+              "left": {
+                "type": "literal",
+                "value": -1
+              },
+              "right": {
+                "type": "literal",
+                "value": -2147483649
+              }
+            },
+            {
+              "type": "simple",
+              "op": "ILIKE",
+              "left": {
+                "type": "column",
+                "name": "a"
+              },
+              "right": {
+                "type": "literal",
+                "value": [
+                  1.5,
+                  "a",
+                  -1
+                ]
+              }
+            },
+            {
               "type": "correlatedSubquery",
               "related": {
                 "correlation": {
@@ -1203,6 +1203,18 @@
                   "where": {
                     "type": "or",
                     "conditions": [
+                      {
+                        "type": "simple",
+                        "op": "NOT IN",
+                        "left": {
+                          "type": "column",
+                          "name": "id"
+                        },
+                        "right": {
+                          "type": "literal",
+                          "value": ""
+                        }
+                      },
                       {
                         "type": "simple",
                         "op": "NOT IN",
@@ -1226,18 +1238,6 @@
                         "right": {
                           "type": "literal",
                           "value": 1.5
-                        }
-                      },
-                      {
-                        "type": "simple",
-                        "op": "NOT IN",
-                        "left": {
-                          "type": "column",
-                          "name": "id"
-                        },
-                        "right": {
-                          "type": "literal",
-                          "value": ""
                         }
                       },
                       {
@@ -1275,7 +1275,7 @@
           ]
         }
       },
-      "hash": "0ut1n3s01sngpv"
+      "hash": "0jepi1y10efx87"
     },
     {
       "ast": {
@@ -1555,10 +1555,90 @@
           "conditions": [
             {
               "type": "simple",
+              "op": "<",
+              "left": {
+                "type": "column",
+                "name": "é"
+              },
+              "right": {
+                "type": "literal",
+                "value": -1
+              }
+            },
+            {
+              "type": "simple",
+              "op": "IS",
+              "left": {
+                "type": "column",
+                "name": "é"
+              },
+              "right": {
+                "type": "literal",
+                "value": [
+                  2147483648,
+                  "😀"
+                ]
+              }
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "title"
+              },
+              "right": {
+                "type": "literal",
+                "value": -1
+              }
+            },
+            {
+              "type": "simple",
+              "op": "NOT IN",
+              "left": {
+                "type": "column",
+                "name": "title"
+              },
+              "right": {
+                "type": "static",
+                "anchor": "authData",
+                "field": "role"
+              }
+            },
+            {
+              "type": "simple",
               "op": "IN",
               "left": {
                 "type": "column",
                 "name": "a"
+              },
+              "right": {
+                "type": "literal",
+                "value": null
+              }
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "closed"
+              },
+              "right": {
+                "type": "literal",
+                "value": [
+                  1e+21,
+                  2147483648,
+                  1
+                ]
+              }
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "é"
               },
               "right": {
                 "type": "literal",
@@ -1595,22 +1675,6 @@
             },
             {
               "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "closed"
-              },
-              "right": {
-                "type": "literal",
-                "value": [
-                  1e+21,
-                  2147483648,
-                  1
-                ]
-              }
-            },
-            {
-              "type": "simple",
               "op": ">",
               "left": {
                 "type": "column",
@@ -1619,70 +1683,6 @@
               "right": {
                 "type": "literal",
                 "value": 1
-              }
-            },
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "title"
-              },
-              "right": {
-                "type": "literal",
-                "value": -1
-              }
-            },
-            {
-              "type": "simple",
-              "op": "NOT IN",
-              "left": {
-                "type": "column",
-                "name": "title"
-              },
-              "right": {
-                "type": "static",
-                "anchor": "authData",
-                "field": "role"
-              }
-            },
-            {
-              "type": "simple",
-              "op": "<",
-              "left": {
-                "type": "column",
-                "name": "é"
-              },
-              "right": {
-                "type": "literal",
-                "value": -1
-              }
-            },
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "é"
-              },
-              "right": {
-                "type": "literal",
-                "value": null
-              }
-            },
-            {
-              "type": "simple",
-              "op": "IS",
-              "left": {
-                "type": "column",
-                "name": "é"
-              },
-              "right": {
-                "type": "literal",
-                "value": [
-                  2147483648,
-                  "😀"
-                ]
               }
             },
             {
@@ -1757,7 +1757,7 @@
           "exclusive": true
         }
       },
-      "hash": "1nznjxw0j9wwx0"
+      "hash": "1d4jolw1sv6kpx"
     },
     {
       "ast": {
@@ -2869,18 +2869,6 @@
                       "conditions": [
                         {
                           "type": "simple",
-                          "op": ">=",
-                          "left": {
-                            "type": "column",
-                            "name": "title"
-                          },
-                          "right": {
-                            "type": "literal",
-                            "value": []
-                          }
-                        },
-                        {
-                          "type": "simple",
                           "op": "<",
                           "left": {
                             "type": "literal",
@@ -2890,6 +2878,18 @@
                             "type": "static",
                             "anchor": "preMutationRow",
                             "field": "sub"
+                          }
+                        },
+                        {
+                          "type": "simple",
+                          "op": ">=",
+                          "left": {
+                            "type": "column",
+                            "name": "title"
+                          },
+                          "right": {
+                            "type": "literal",
+                            "value": []
                           }
                         }
                       ]
@@ -3002,7 +3002,7 @@
           ]
         ]
       },
-      "hash": "1kz9bdm0m0vnoi"
+      "hash": "0pmq2f21elw7py"
     },
     {
       "ast": {
@@ -3808,21 +3808,6 @@
                       "conditions": [
                         {
                           "type": "simple",
-                          "op": "ILIKE",
-                          "left": {
-                            "type": "column",
-                            "name": "id"
-                          },
-                          "right": {
-                            "type": "literal",
-                            "value": [
-                              false,
-                              ""
-                            ]
-                          }
-                        },
-                        {
-                          "type": "simple",
                           "op": "<",
                           "left": {
                             "type": "column",
@@ -3834,6 +3819,21 @@
                               2147483648,
                               "é",
                               0
+                            ]
+                          }
+                        },
+                        {
+                          "type": "simple",
+                          "op": "ILIKE",
+                          "left": {
+                            "type": "column",
+                            "name": "id"
+                          },
+                          "right": {
+                            "type": "literal",
+                            "value": [
+                              false,
+                              ""
                             ]
                           }
                         }
@@ -3980,6 +3980,47 @@
                 "type": "or",
                 "conditions": [
                   {
+                    "type": "and",
+                    "conditions": [
+                      {
+                        "type": "simple",
+                        "op": "LIKE",
+                        "left": {
+                          "type": "column",
+                          "name": "createdAt"
+                        },
+                        "right": {
+                          "type": "literal",
+                          "value": null
+                        }
+                      },
+                      {
+                        "type": "simple",
+                        "op": ">=",
+                        "left": {
+                          "type": "column",
+                          "name": "é"
+                        },
+                        "right": {
+                          "type": "literal",
+                          "value": null
+                        }
+                      },
+                      {
+                        "type": "simple",
+                        "op": "NOT IN",
+                        "left": {
+                          "type": "column",
+                          "name": "id"
+                        },
+                        "right": {
+                          "type": "literal",
+                          "value": "😀"
+                        }
+                      }
+                    ]
+                  },
+                  {
                     "type": "correlatedSubquery",
                     "related": {
                       "correlation": {
@@ -4019,47 +4060,6 @@
                       "system": "test"
                     },
                     "op": "EXISTS"
-                  },
-                  {
-                    "type": "and",
-                    "conditions": [
-                      {
-                        "type": "simple",
-                        "op": "LIKE",
-                        "left": {
-                          "type": "column",
-                          "name": "createdAt"
-                        },
-                        "right": {
-                          "type": "literal",
-                          "value": null
-                        }
-                      },
-                      {
-                        "type": "simple",
-                        "op": "NOT IN",
-                        "left": {
-                          "type": "column",
-                          "name": "id"
-                        },
-                        "right": {
-                          "type": "literal",
-                          "value": "😀"
-                        }
-                      },
-                      {
-                        "type": "simple",
-                        "op": ">=",
-                        "left": {
-                          "type": "column",
-                          "name": "é"
-                        },
-                        "right": {
-                          "type": "literal",
-                          "value": null
-                        }
-                      }
-                    ]
                   }
                 ]
               },
@@ -4174,7 +4174,7 @@
         ],
         "limit": 1.5
       },
-      "hash": "0k3vd1z1pne2y9"
+      "hash": "1ck592d0h750r1"
     },
     {
       "ast": {
@@ -5045,18 +5045,6 @@
                         },
                         {
                           "type": "simple",
-                          "op": ">",
-                          "left": {
-                            "type": "column",
-                            "name": "a"
-                          },
-                          "right": {
-                            "type": "literal",
-                            "value": null
-                          }
-                        },
-                        {
-                          "type": "simple",
                           "op": "IS NOT",
                           "left": {
                             "type": "column",
@@ -5065,6 +5053,18 @@
                           "right": {
                             "type": "literal",
                             "value": "é"
+                          }
+                        },
+                        {
+                          "type": "simple",
+                          "op": ">",
+                          "left": {
+                            "type": "column",
+                            "name": "a"
+                          },
+                          "right": {
+                            "type": "literal",
+                            "value": null
                           }
                         },
                         {
@@ -5146,7 +5146,7 @@
           "exclusive": false
         }
       },
-      "hash": "1aytcnf0xcf73f"
+      "hash": "0urxqh81g982b5"
     },
     {
       "ast": {
@@ -6422,9 +6422,20 @@
                       },
                       "subquery": {
                         "table": "comment",
-                        "alias": "owner"
-                      },
-                      "system": "test"
+                        "alias": "zsubq_b",
+                        "where": {
+                          "type": "simple",
+                          "op": "<=",
+                          "left": {
+                            "type": "column",
+                            "name": "title"
+                          },
+                          "right": {
+                            "type": "literal",
+                            "value": null
+                          }
+                        }
+                      }
                     },
                     "op": "NOT EXISTS"
                   },
@@ -6443,20 +6454,9 @@
                       },
                       "subquery": {
                         "table": "comment",
-                        "alias": "zsubq_b",
-                        "where": {
-                          "type": "simple",
-                          "op": "<=",
-                          "left": {
-                            "type": "column",
-                            "name": "title"
-                          },
-                          "right": {
-                            "type": "literal",
-                            "value": null
-                          }
-                        }
-                      }
+                        "alias": "owner"
+                      },
+                      "system": "test"
                     },
                     "op": "NOT EXISTS"
                   }
@@ -6671,7 +6671,7 @@
           ]
         ]
       },
-      "hash": "125gqff0ekkerv"
+      "hash": "0dpstfi0q87qq3"
     },
     {
       "ast": {
@@ -7750,34 +7750,6 @@
                       "conditions": [
                         {
                           "type": "simple",
-                          "op": ">",
-                          "left": {
-                            "type": "column",
-                            "name": "closed"
-                          },
-                          "right": {
-                            "type": "literal",
-                            "value": -2147483649
-                          }
-                        },
-                        {
-                          "type": "simple",
-                          "op": "IS",
-                          "left": {
-                            "type": "column",
-                            "name": "id"
-                          },
-                          "right": {
-                            "type": "static",
-                            "anchor": "preMutationRow",
-                            "field": [
-                              "a",
-                              "b"
-                            ]
-                          }
-                        },
-                        {
-                          "type": "simple",
                           "op": "NOT LIKE",
                           "left": {
                             "type": "column",
@@ -7798,6 +7770,34 @@
                           "right": {
                             "type": "literal",
                             "value": 2147483648
+                          }
+                        },
+                        {
+                          "type": "simple",
+                          "op": "IS",
+                          "left": {
+                            "type": "column",
+                            "name": "id"
+                          },
+                          "right": {
+                            "type": "static",
+                            "anchor": "preMutationRow",
+                            "field": [
+                              "a",
+                              "b"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "simple",
+                          "op": ">",
+                          "left": {
+                            "type": "column",
+                            "name": "closed"
+                          },
+                          "right": {
+                            "type": "literal",
+                            "value": -2147483649
                           }
                         }
                       ]
@@ -7895,7 +7895,7 @@
           ]
         ]
       },
-      "hash": "02jt33k0v9l742"
+      "hash": "09q0jhp0qeiiwf"
     },
     {
       "ast": {
