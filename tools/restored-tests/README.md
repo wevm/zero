@@ -108,18 +108,18 @@ published, below a header naming the original, the source commit and the
 upstream commits in this table, with those snapshots regenerated. No file in
 `verbatim.txt` is edited.
 
-| Copy of (in `packages/zql/src/`)      | Snapshots changed         | Upstream commits that changed them                                                                     |
-| ------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `ivm/cap.push`                        | 19 of 41: storage, trace  | fd30e6437 (Cap storage keys are `cap:s<value>`), 8702aea45 (Cap's fetch passes `countOnly`)            |
-| `ivm/take.fetch`                      | 9 of 63: storage          | fd30e6437 (Take storage keys are `take:s<value>`)                                                      |
-| `ivm/take.push`                       | 17 of 197: storage        | fd30e6437                                                                                              |
-| `ivm/flipped-join.push`               | 39 of 173: trace, storage | 5c2a12e8d (traces gain `:join-index` steps; the in-memory join index holds only parents in the result) |
-| `ivm/flipped-join.more-fetch`         | 1 of 3: trace             | 5c2a12e8d                                                                                              |
-| `query/complete-ordering`             | 14 of 14: AST             | c9d1b15fc and effd2da27 (ASTs carry `aggregate` and `groupBy` keys)                                    |
-| `query/named`                         | 1 of 3: AST               | c9d1b15fc, effd2da27                                                                                   |
-| `query/query-impl.interning`          | 1 of 2: AST               | c9d1b15fc, effd2da27                                                                                   |
-| `query/query-impl.query-kitchen-sink` | 1 of 2: AST               | c9d1b15fc, effd2da27                                                                                   |
-| `query/test/query-gen`                | 1 of 1: AST               | c9d1b15fc, effd2da27                                                                                   |
+| Copy of (in `packages/zql/src/`)      | Snapshots changed                               | Upstream commits that changed them                                                                                                                                                    |
+| ------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ivm/cap.push`                        | 19 of 41: storage, trace; 1 assertion: Cap keys | fd30e6437 (Cap storage keys are `cap:s<value>`), 8702aea45 (Cap's fetch passes `countOnly`), d3d383f5d (an OR's branches keep the query's order, so their aliases are numbered in it) |
+| `ivm/take.fetch`                      | 9 of 63: storage                                | fd30e6437 (Take storage keys are `take:s<value>`)                                                                                                                                     |
+| `ivm/take.push`                       | 17 of 197: storage                              | fd30e6437                                                                                                                                                                             |
+| `ivm/flipped-join.push`               | 39 of 173: trace, storage                       | 5c2a12e8d (traces gain `:join-index` steps; the in-memory join index holds only parents in the result)                                                                                |
+| `ivm/flipped-join.more-fetch`         | 1 of 3: trace                                   | 5c2a12e8d                                                                                                                                                                             |
+| `query/complete-ordering`             | 14 of 14: AST                                   | c9d1b15fc and effd2da27 (ASTs carry `aggregate` and `groupBy` keys)                                                                                                                   |
+| `query/named`                         | 1 of 3: AST                                     | c9d1b15fc, effd2da27                                                                                                                                                                  |
+| `query/query-impl.interning`          | 1 of 2: AST                                     | c9d1b15fc, effd2da27                                                                                                                                                                  |
+| `query/query-impl.query-kitchen-sink` | 1 of 2: AST                                     | c9d1b15fc, effd2da27                                                                                                                                                                  |
+| `query/test/query-gen`                | 1 of 1: AST                                     | c9d1b15fc, effd2da27                                                                                                                                                                  |
 
 The copies hold 28,553 lines: 78 of headers, 1,437 the re-baseline added (it
 removed 91), and 27,038 as published. They duplicate only mono's published
