@@ -34,8 +34,8 @@ use crate::keys::{self, AGGREGATES_PREFIX, GOT_QUERIES_PREFIX, MUTATIONS_PREFIX}
 use crate::map::OrderedMap;
 use crate::protocol::{
     ChangeDesiredQueriesBody, ClientSchema, ConnectedBody, ConnectionUrl, DeleteClientsBody,
-    Downstream, ErrorBody, ErrorKind, InitConnectionBody, Mutation, PushBody, PushResponseBody,
-    UpQueriesPatchOp, UpdateAuthBody, Upstream, poke_chunk, sec_protocols,
+    Downstream, ErrorBody, ErrorKind, ErrorOrigin, InitConnectionBody, Mutation, PushBody,
+    PushResponseBody, UpQueriesPatchOp, UpdateAuthBody, Upstream, poke_chunk, sec_protocols,
 };
 use crate::schema::Schema;
 use crate::strings;
@@ -1818,6 +1818,29 @@ impl Engine {
         }
         .to_string();
         self.add_connect_event(attempt, "reading deleted clients");
+        if self
+            .database
+            .deleted_clients()
+            .iter()
+            .any(|p| p.client_group_id == self.client_group_id && p.client_id == self.client_id)
+        {
+            // Another client's GC collected this one while it was away
+            // (`getDeletedClients`), so its state is gone. Recover as when
+            // the server cannot find it; the server origin logs it at warn.
+            self.finish_attempt(
+                attempt,
+                Some(ConnectionError::Server(Box::new(ErrorBody::Basic {
+                    kind: ErrorKind::ClientNotFound,
+                    message: format!(
+                        "Client {} was garbage collected by another client",
+                        self.client_id
+                    ),
+                    origin: Some(ErrorOrigin::ZeroCache),
+                }))),
+            );
+            self.micro(|e| e.client_state_not_found());
+            return;
+        }
         let mut deleted = self.deleted_clients_body();
         self.add_connect_event(attempt, "reading desired queries");
         let mut queries_patch = Some(
@@ -3496,5 +3519,95 @@ mod tests {
         assert_eq!(reconnect_backoff_ms(1, 5000.0, 1.0), 500.0);
         assert_eq!(reconnect_backoff_ms(4, 5000.0, 0.5), 3000.0);
         assert_eq!(reconnect_backoff_ms(5, 5000.0, 0.5), 5000.0);
+    }
+
+    /// 27a55bbfc: another client's GC collected this client while it was
+    /// away, so its next connect fails with ClientNotFound, logged at warn,
+    /// and it recovers through `on_client_state_not_found`. Its client ID
+    /// in another client group's deleted clients is not about it.
+    #[test]
+    fn a_client_collected_by_another_client_reloads_on_connect() {
+        use crate::client::{ClientIdPair, ConnectionState, Zero};
+        use crate::testing::{ManualScheduler, MockSocketFactory, RecordingLogSink};
+        for own_group in [true, false] {
+            let schema = Schema::from_json(
+                &json::parse(
+                    r#"{"tables": {"issue": {"name": "issue", "primaryKey": ["id"],
+                        "columns": {"id": {"type": "string"}}}}}"#,
+                )
+                .unwrap(),
+            )
+            .unwrap();
+            let scheduler = ManualScheduler::new(1_700_000_000_000.0);
+            let factory = MockSocketFactory::new();
+            let log = Rc::new(RecordingLogSink::default());
+            let not_found = Rc::new(Cell::new(0));
+            let calls = not_found.clone();
+            let options = ZeroOptions {
+                cache_url: Some("http://zero.test".into()),
+                user_id: Some("u".into()),
+                log_sink: Some(log.clone()),
+                on_client_state_not_found: Some(Rc::new(move || calls.set(calls.get() + 1))),
+                ..ZeroOptions::default()
+            };
+            let zero = Zero::new(
+                Arc::new(schema),
+                (),
+                vec![],
+                options,
+                scheduler.clone(),
+                Some(factory.clone()),
+            )
+            .unwrap();
+            let settle = || {
+                zero.dispatch(|| {});
+                scheduler.run_due_timers();
+            };
+            settle();
+            let socket = factory.sockets().last().cloned().unwrap();
+            socket.receive_text(r#"["connected",{"wsid":"w"}]"#);
+            settle();
+            let engine = zero.engine();
+            engine
+                .database
+                .apply(vec![StorageOp::SetDeletedClients(vec![ClientIdPair {
+                    client_group_id: if own_group {
+                        engine.client_group_id.clone()
+                    } else {
+                        "other-cg".into()
+                    },
+                    client_id: engine.client_id.clone(),
+                }])]);
+            socket.server_close(1006, "", false);
+            settle();
+            let state = zero.connection().state();
+            if own_group {
+                assert_eq!(factory.sockets().len(), 1);
+                assert_eq!(not_found.get(), 1);
+                assert_eq!(
+                    state,
+                    ConnectionState::Error {
+                        reason: format!(
+                            "Client {} was garbage collected by another client",
+                            engine.client_id
+                        )
+                    }
+                );
+                let levels = |prefix: &str| -> Vec<LogLevel> {
+                    log.entries()
+                        .into_iter()
+                        .filter(|(_, m)| m.starts_with(prefix))
+                        .map(|(l, _)| l)
+                        .collect()
+                };
+                assert_eq!(levels("Failed to connect"), vec![LogLevel::Warn]);
+                assert!(log.entries().iter().all(|(l, _)| *l != LogLevel::Error));
+            } else {
+                assert_eq!(factory.sockets().len(), 2);
+                assert_eq!(not_found.get(), 0);
+                assert_eq!(state.status(), ConnectionStatus::Connecting);
+            }
+            zero.close();
+        }
     }
 }
