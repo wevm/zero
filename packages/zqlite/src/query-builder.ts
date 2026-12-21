@@ -1,5 +1,6 @@
 import type {SQLQuery} from '@databases/sql';
 import {assert, unreachable} from '../../shared/src/asserts.ts';
+import {deepEqual} from '../../shared/src/json.ts';
 import {
   isLikeOperator,
   isNegatedOperator,
@@ -73,7 +74,9 @@ export function buildSelectQueries(
     trailing.push(filtersToSQL(filters));
   }
 
-  if (fetchFilters) {
+  // FilterStart can push down the same condition the source already has.
+  // Repeating it can make SQLite sort instead of streaming in index order.
+  if (fetchFilters && !deepEqual(filters, fetchFilters)) {
     trailing.push(filtersToSQL(fetchFilters));
   }
 
@@ -362,6 +365,16 @@ function simpleConditionToSQL(filter: SimpleCondition): SQLQuery {
 }
 
 /**
+ * The longest `IN` list whose values are bound one by one. SQLite cannot see
+ * the values of a list it reads with `json_each`: it plans for 25 values of
+ * average frequency, and so can pass over the index that seeks a few rare
+ * ones. Bound values it looks up in its statistics, as it does for `=`.
+ * Running the statement costs about the same either way at any length, so
+ * this only bounds the statement's text.
+ */
+const MAX_BOUND_IN_VALUES = 1000;
+
+/**
  * Renders `filter`'s operator and right operand against an already-rendered
  * left operand.
  */
@@ -369,12 +382,27 @@ function comparisonToSQL(filter: SimpleCondition, left: SQLQuery): SQLQuery {
   const {op} = filter;
   if (op === 'IN' || op === 'NOT IN') {
     switch (filter.right.type) {
-      case 'literal':
+      case 'literal': {
+        const {value} = filter.right;
+        if (
+          op === 'IN' &&
+          Array.isArray(value) &&
+          value.length > 0 &&
+          value.length <= MAX_BOUND_IN_VALUES
+        ) {
+          const values = value.map(
+            v => sql`${toSQLiteType(v, valueTypeOf(v))}`,
+          );
+          // SQLite parses `x IN (?)` as `x = +?`, and the `+` keeps it from
+          // looking the value up in its statistics.
+          return values.length === 1
+            ? sql`${left} = ${values[0]}`
+            : sql`${left} IN (${sql.join(values, sql`,`)})`;
+        }
         return sql`${left} ${sql.__dangerous__rawValue(
           filter.op,
-        )} (SELECT value FROM json_each(${JSON.stringify(
-          filter.right.value,
-        )}))`;
+        )} (SELECT value FROM json_each(${JSON.stringify(value)}))`;
+      }
       case 'static':
         throw new Error(
           'Static parameters must be replaced before conversion to SQL',
@@ -403,29 +431,79 @@ function comparisonToSQL(filter: SimpleCondition, left: SQLQuery): SQLQuery {
   )} ${valuePositionToSQL(filter.right)}`;
 }
 
+const ASCII = /^\p{ASCII}*$/u;
+
+// The only characters whose toLowerCase() holds an ASCII character: the Kelvin
+// sign lowers to `k`, and `İ` to `i` and a combining dot, which is two
+// characters for `_` to match.
+const KELVIN = '\u212a';
+const CAPITAL_I_WITH_DOT = '\u0130';
+// The pattern characters those can match differently: k, i, and `_`.
+const KELVIN_MATCHES = /k/i;
+const CAPITAL_I_WITH_DOT_MATCHES = /[i_]/i;
+
 function likeConditionToSQL(filter: SimpleCondition, left: SQLQuery): SQLQuery {
-  const {op} = filter;
-  // Mirror Postgres pattern-matching semantics:
-  //  * LIKE is case-sensitive. The replica connection runs with
-  //    `PRAGMA case_sensitive_like = ON` (see db.ts), so the bare LIKE
-  //    operator is case-sensitive.
-  //  * ILIKE is case-insensitive. We lower() both operands using the
-  //    Unicode-aware lower() that @rocicorp/zero-sqlite3 provides via ICU,
-  //    mirroring the toLowerCase() used by the in-memory IVM matcher
-  //    (see zql/src/builder/like.ts).
+  const {op, right} = filter;
+  // Mirror the in-memory IVM matcher (zql/src/builder/like.ts):
+  //  * LIKE is case-sensitive. SQLite's GLOB is case-sensitive and its LIKE
+  //    is not, so LIKE compiles to GLOB (see likeToGlob).
+  //  * ILIKE lowers both operands. The IVM matcher uses toLowerCase(), and
+  //    here the Unicode-aware lower() that @rocicorp/zero-sqlite3 provides
+  //    via ICU. lower() is slow, since it looks up every character of every
+  //    row, so an ASCII pattern uses SQLite's LIKE, which folds the case of
+  //    ASCII letters only. That agrees unless the text holds a character
+  //    that lowers to an ASCII one the pattern can match, so those rows go
+  //    through lower().
   //  * Backslash is the default escape character in Postgres and in the IVM
   //    matcher, but SQLite has no default, so we specify `ESCAPE '\'`
   //    explicitly. The SQL literal '\' is a single backslash (SQLite does not
   //    process backslash escapes inside string literals).
-  const caseInsensitive = op === 'ILIKE' || op === 'NOT ILIKE';
-  const negated = op === 'NOT LIKE' || op === 'NOT ILIKE';
-  const likeOp = sql.__dangerous__rawValue(negated ? 'NOT LIKE' : 'LIKE');
-
-  const right = valuePositionToSQL(filter.right);
-  if (caseInsensitive) {
-    return sql`lower(${left}) ${likeOp} lower(${right}) ESCAPE '\\'`;
+  const negation = sql.__dangerous__rawValue(
+    op === 'NOT LIKE' || op === 'NOT ILIKE' ? 'NOT ' : '',
+  );
+  const value = right.type === 'literal' ? right.value : undefined;
+  if (op === 'LIKE' || op === 'NOT LIKE') {
+    const pattern =
+      typeof value === 'string'
+        ? sql`${likeToGlob(value)}`
+        : valuePositionToSQL(right);
+    return sql`${left} ${negation}GLOB ${pattern}`;
   }
-  return sql`${left} ${likeOp} ${right} ESCAPE '\\'`;
+  const pattern = valuePositionToSQL(right);
+  const lowered = sql`lower(${left}) ${negation}LIKE lower(${pattern}) ESCAPE '\\'`;
+  if (typeof value !== 'string' || !ASCII.test(value)) {
+    return lowered;
+  }
+  const like = sql`${left} ${negation}LIKE ${pattern} ESCAPE '\\'`;
+  const guards: SQLQuery[] = [];
+  if (KELVIN_MATCHES.test(value)) {
+    guards.push(sql`instr(${left}, ${KELVIN})`);
+  }
+  if (CAPITAL_I_WITH_DOT_MATCHES.test(value)) {
+    guards.push(sql`instr(${left}, ${CAPITAL_I_WITH_DOT})`);
+  }
+  if (guards.length === 0) {
+    return like;
+  }
+  return sql`(CASE WHEN ${sql.join(guards, sql` OR `)} THEN ${lowered} ELSE ${like} END)`;
+}
+
+/**
+ * The GLOB pattern that matches what `pattern` matches as a LIKE with `\` as
+ * the escape character. GLOB has no escape character, so a literal `*`, `?`
+ * or `[` goes in brackets.
+ */
+function likeToGlob(pattern: string): string {
+  return pattern.replace(/\\?./gsu, token => {
+    if (token === '%') {
+      return '*';
+    }
+    if (token === '_') {
+      return '?';
+    }
+    const c = token.length > 1 && token[0] === '\\' ? token.slice(1) : token;
+    return c === '*' || c === '?' || c === '[' ? `[${c}]` : c;
+  });
 }
 
 /** The extraction of a JSON path leaf (the path string is a bound parameter). */

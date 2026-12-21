@@ -16,9 +16,9 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 	--mount=type=cache,target=/go/pkg \
 	go build -ldflags "-s -w -X 'main.Version=${LITESTREAM_V3_VERSION}' -extldflags '-static'" -tags osusergo,netgo,sqlite_omit_load_extension -o /usr/local/bin/litestream ./cmd/litestream
 
-FROM golang:1.26.10@sha256:cfa27959837144bf4649802ba38e59daffd0dd2a7994aa83daaf113285b0f551 AS litestream-v5
+FROM golang:1.26.12@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f AS litestream-v5
 
-ARG LITESTREAM_V5_VERSION=0.5.18-zero.19
+ARG LITESTREAM_V5_VERSION=0.5.18-zero.20
 
 WORKDIR /src/
 RUN git clone --depth 1 --branch v${LITESTREAM_V5_VERSION} https://github.com/rocicorp/litestream.git
@@ -80,14 +80,13 @@ allowBuilds:
   esbuild: true
   protobufjs: true
 minimumReleaseAgeExclude:
-  - ws@8.23.2
+  - ws@8.23.4
+  - '@rocicorp/zero-sqlite3@1.2.1'
 overrides:
-  ws@>=8.0.0 <8.23.2: ^8.23.2
+  ws@>=8.0.0 <8.23.4: ^8.23.4
   # gcp-metadata 8 pins gaxios 7.1.3, which still pulls in vulnerable glob and
   # minimatch through rimraf. Later gaxios 7 releases remove that dependency.
   'gcp-metadata@8>gaxios': ^7.3.1
-  # CloudEvents 10 still requires uuid 8; its v4 API is compatible with 11.
-  'cloudevents@10>uuid': ^11.1.1
 patchedDependencies:
   postgres@3.4.7: patches/postgres@3.4.7.patch
 supportedArchitectures:

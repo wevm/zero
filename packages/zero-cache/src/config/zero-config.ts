@@ -495,22 +495,19 @@ export const zeroOptions = {
     pgReplicationEpoch: {
       type: v.string().optional(() => '0'),
       desc: [
-        `Replication managers sharing the same epoch attempt to converge on a single`,
-        `generation (i.e. the result of an initial-sync); if multiple tasks are started`,
-        `simultaneously, they coordinate with each other such that one performs the`,
-        `initial-sync while the others wait for it.`,
+        `Replication managers with the same epoch converge on a single generation`,
+        `(i.e. the result of an initial-sync): if several start at the same time, one`,
+        `performs the initial-sync while the others wait for it.`,
         ``,
-        `Incrementing the epoch is the way to reliably force a resync; a replication manager`,
-        `on a new epoch will ignore any replicas on other epochs.`,
+        `Changing the epoch reliably forces a resync: a replication manager ignores`,
+        `replicas from any other epoch. The epoch is an opaque label compared as an`,
+        `exact string (e.g. a date or a deploy ID), so "1" and "01" are different epochs.`,
         ``,
-        `Note that changing the {bold ZERO_LITESTREAM_BACKUP_URL} generally achieves a resync`,
-        `as well, but with high available replication managers, changing only the backup url can`,
-        `lead to confusion if an old replication manager is performing initial sync, causing the`,
-        `new replication manager to wait for it. Incrementing the replication epoch is recommended`,
-        `instead.`,
+        `Changing {bold ZERO_LITESTREAM_BACKUP_URL} generally forces a resync as well, but with`,
+        `high-availability replication managers, a new replication manager may wait for`,
+        `an old one that is still performing initial sync. Changing the replication epoch`,
+        `is recommended instead.`,
       ],
-      // TODO: Unhide when the db's epoch column is migrated to a text value in v1.14.
-      hidden: true,
     },
 
     // Temporary rollout gate. This defaults off for the compatibility
@@ -1456,6 +1453,25 @@ export const zeroOptions = {
     },
   },
 
+  dbHealth: {
+    probeIntervalMs: {
+      type: v.number().optional(() => 45_000),
+      desc: [
+        `The interval at which each zero-cache process probes the health of the`,
+        `databases it uses (upstream, CVR, change) with a {bold SELECT 1} on one of`,
+        `its pooled connections. Results are reported via the`,
+        `{bold zero.db.probes} opentelemetry metric, alongside`,
+        `{bold zero.db.connection_attempts}, and let an idle server still report`,
+        `whether its databases are usable.`,
+        ``,
+        `Keep this below the connection pools' 60 second idle timeout, so that a`,
+        `probe reuses a pooled connection rather than opening a new one.`,
+        ``,
+        `A negative or 0 value disables the probes.`,
+      ],
+    },
+  },
+
   adminPassword: {
     type: v.string().optional(),
     desc: [
@@ -1983,6 +1999,18 @@ export const zeroOptions = {
   },
 
   cloudEvent: {
+    sink: {
+      type: v.string().optional(),
+      desc: [
+        `URI of a CloudEvents sink. When set, ZeroEvents will be published to the sink`,
+        `as the {bold data} field of CloudEvents. The {bold source} field of the CloudEvents`,
+        `will be set to the {bold ZERO_TASK_ID}, along with any extension attributes specified`,
+        `by {bold ZERO_CLOUD_EVENT_EXTENSION_OVERRIDES}.`,
+        ``,
+        `Set either this or {bold ZERO_CLOUD_EVENT_SINK_ENV}, not both.`,
+      ],
+    },
+
     sinkEnv: {
       type: v.string().optional(),
       desc: [
@@ -1993,7 +2021,19 @@ export const zeroOptions = {
         ``,
         `This configuration is modeled to easily integrate with a knative K_SINK binding,`,
         `(i.e. https://github.com/knative/eventing/blob/main/docs/spec/sources.md#sinkbinding).`,
-        `However, any CloudEvents sink can be used.`,
+        `However, any CloudEvents sink can be used. To set the URI directly, use`,
+        `{bold ZERO_CLOUD_EVENT_SINK} instead.`,
+      ],
+    },
+
+    extensionOverrides: {
+      type: v.string().optional(),
+      desc: [
+        `A JSON stringified object with an {bold extensions} field containing attributes`,
+        `that should be added or overridden on outbound CloudEvents, in the format of a`,
+        `knative K_CE_OVERRIDES value.`,
+        ``,
+        `Set either this or {bold ZERO_CLOUD_EVENT_EXTENSION_OVERRIDES_ENV}, not both.`,
       ],
     },
 
@@ -2005,6 +2045,7 @@ export const zeroOptions = {
         ``,
         `This configuration is modeled to easily integrate with a knative K_CE_OVERRIDES binding,`,
         `(i.e. https://github.com/knative/eventing/blob/main/docs/spec/sources.md#sinkbinding).`,
+        `To set the object directly, use {bold ZERO_CLOUD_EVENT_EXTENSION_OVERRIDES} instead.`,
       ],
     },
   },
