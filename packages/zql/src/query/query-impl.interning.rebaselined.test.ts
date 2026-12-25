@@ -167,9 +167,9 @@ test('the hash index is scoped by root', () => {
   const a = issue.where('title', '=', 'scoped').limit(5);
   const b = newQuery(other, 'issue').limit(5).where('title', '=', 'scoped');
   expect(asQueryInternals(a).hash()).toBe(asQueryInternals(b).hash());
-  expect(
-    newQuery(other, 'issue').limit(5).where('title', '=', 'scoped'),
-  ).toBe(b);
+  expect(newQuery(other, 'issue').limit(5).where('title', '=', 'scoped')).toBe(
+    b,
+  );
   expect(b).not.toBe(a);
 });
 
