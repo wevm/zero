@@ -12,9 +12,9 @@ checking the zql that the Swift client ports.
 - **License:** Apache License 2.0, as published by Rocicorp; see `LICENSE` at
   the repository root. The files carry no copyright headers of their own.
 - **Where:** at their original paths. [`verbatim.txt`](verbatim.txt) lists the
-  174 files restored unchanged, each with its git blob ID at that commit; the
+  173 files restored unchanged, each with its git blob ID at that commit; the
   Restored Tests workflow (`.github/workflows/restored-tests.yml`) fails if one
-  changes or goes missing. Ten more zql tests run as
+  changes or goes missing. Eleven more zql tests run as
   [re-baselined copies](#re-baselined-copies) beside where the originals were.
 
 ## What runs
@@ -25,7 +25,7 @@ Firefox and WebKit).
 
 | Package                 | Restored test files                                     | Result                                                                    |
 | ----------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `zql`                   | 72 of 96, 10 more as re-baselined copies, and 4 helpers | 1,313 pass, 2 skipped upstream                                            |
+| `zql`                   | 71 of 96, 11 more as re-baselined copies, and 4 helpers | 1,313 pass, 2 skipped upstream                                            |
 | `zqlite`                | 13 of 16                                                | 164 pass                                                                  |
 | `zero-protocol`         | 7 of 10, and 2 type tests                               | 135 pass (45 per browser)                                                 |
 | `zero-schema`           | 4 of 4, and 1 type test                                 | 23 pass                                                                   |
@@ -44,8 +44,9 @@ Each of these fails against today's code because upstream changed it after
 a zql bug. A file that fails `tsc` is left out too, since Public Checks type
 checks every package.
 
-Ten zql files failed only on snapshots of internals and pass `tsc`; they run
-as [re-baselined copies](#re-baselined-copies) and aren't listed here.
+Eleven zql files pass `tsc` and run as
+[re-baselined copies](#re-baselined-copies) instead, so they aren't listed
+here.
 
 | Files                                                                                                                                          | Why                                                                                                                                                                                                                    |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -98,15 +99,22 @@ Amp orb), where it ran out of time with the other files running beside it.
 
 ## Re-baselined copies
 
-These zql tests fail against today's code only on inline snapshots of
-internals: operator traces, operator storage and ASTs. Every assertion on a
-view's rows, on the changes pushed to it, or on anything else passes as
-published. The originals stay out, as above. Each runs instead as a copy
-named `<original>.rebaselined.test.ts`, in the original's directory, so zql's
-suite and `zqlite-zql-test` both pick it up. A copy is the original as
-published, below a header naming the original, the source commit and the
-upstream commits in this table, with those snapshots regenerated. No file in
-`verbatim.txt` is edited.
+These zql tests fail against today's code on inline snapshots of internals
+(operator traces, operator storage and ASTs), on assertions that relied on
+sorted conditions, or on both. Upstream d3d383f5d kept a query's conditions in
+the order they were written, which broke three such assertions. `cap.push`
+checks Cap's storage keys, which name an OR's branches in query order.
+`query-impl.interning` paired `where(a).where(b)` with `where(b).where(a)` as
+two ways to build one query, which they no longer are; its four tests pair
+`where(a).limit(5)` with `limit(5).where(a)` instead. `planner-builder` reads
+a plan's joins by index, and they follow the query's order now. Every
+assertion on a view's rows or on the changes pushed to it passes as published.
+The originals stay out, as above. Each runs instead as a copy named
+`<original>.rebaselined.test.ts`, in the original's directory, so zql's suite
+and `zqlite-zql-test` both pick it up. A copy is the original as published,
+below a header naming the original, the source commit and the upstream
+commits in this table, with those snapshots regenerated and those assertions
+updated. No file in `verbatim.txt` is edited.
 
 | Copy of (in `packages/zql/src/`)      | Snapshots changed                               | Upstream commits that changed them                                                                                                                                                    |
 | ------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -115,15 +123,16 @@ upstream commits in this table, with those snapshots regenerated. No file in
 | `ivm/take.push`                       | 17 of 197: storage                              | fd30e6437                                                                                                                                                                             |
 | `ivm/flipped-join.push`               | 39 of 173: trace, storage                       | 5c2a12e8d (traces gain `:join-index` steps; the in-memory join index holds only parents in the result)                                                                                |
 | `ivm/flipped-join.more-fetch`         | 1 of 3: trace                                   | 5c2a12e8d                                                                                                                                                                             |
-| `query/complete-ordering`             | 14 of 14: AST                                   | c9d1b15fc and effd2da27 (ASTs carry `aggregate` and `groupBy` keys)                                                                                                                   |
+| `planner/planner-builder`             | none; 1 of 34 tests: join order                 | d3d383f5d (a plan's joins follow the query's order)                                                                                                                                   |
+| `query/complete-ordering`             | 14 of 14: AST                                   | c9d1b15fc and effd2da27 (ASTs carry `aggregate` and `groupBy` keys), d3d383f5d (conditions keep the order the query wrote them in)                                                    |
 | `query/named`                         | 1 of 3: AST                                     | c9d1b15fc, effd2da27                                                                                                                                                                  |
-| `query/query-impl.interning`          | 1 of 2: AST                                     | c9d1b15fc, effd2da27                                                                                                                                                                  |
-| `query/query-impl.query-kitchen-sink` | 1 of 2: AST                                     | c9d1b15fc, effd2da27                                                                                                                                                                  |
-| `query/test/query-gen`                | 1 of 1: AST                                     | c9d1b15fc, effd2da27                                                                                                                                                                  |
+| `query/query-impl.interning`          | 1 of 2: AST; 4 tests: queries built two ways    | c9d1b15fc, effd2da27, d3d383f5d (`where(a).where(b)` and `where(b).where(a)` are different queries, so the tests pair `where(a).limit(5)` with `limit(5).where(a)`)                   |
+| `query/query-impl.query-kitchen-sink` | 1 of 2: AST                                     | c9d1b15fc, effd2da27, d3d383f5d                                                                                                                                                       |
+| `query/test/query-gen`                | 1 of 1: AST                                     | c9d1b15fc, effd2da27, d3d383f5d                                                                                                                                                       |
 
-The copies hold 28,553 lines: 78 of headers, 1,437 the re-baseline added (it
-removed 91), and 27,038 as published. They duplicate only mono's published
-files: the originals aren't in this repository, and
+The copies hold 29,209 lines: 94 of headers, 1,604 the re-baselines added
+(they removed 260), and 27,511 as published. They duplicate only mono's
+published files: the originals aren't in this repository, and
 `git show 7ebeb2172fc9e621ecfc2f262c4d228b16e9684e:<path>` prints one.
 `flipped-join.push` and `flipped-join.more-fetch` have NUL bytes in their
 storage-key snapshots, as published, so git diffs them as binary;

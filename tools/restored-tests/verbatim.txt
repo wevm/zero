@@ -111,7 +111,6 @@ d60a69e8974339b1f3d915483c5726c34209d807 packages/zql/src/ivm/union-fan-out.test
 2a74f1999716b3dbbdb9f78fd618340290c31842 packages/zql/src/ivm/view-apply-change.test.ts
 8f60c093702720c0c849d143170658d908607b87 packages/zql/src/mutate/mutator-registry.test.ts
 01bf68ee6c54055e06c5b8ab8bd5581c7ca075e2 packages/zql/src/mutate/mutator.test.ts
-656c4947925e6cf1b49b52a8c4b9265c0f238446 packages/zql/src/planner/planner-builder.test.ts
 adbb7a7d09424518325997a22446d44d17b3168b packages/zql/src/planner/planner-connection.test.ts
 55f8806ae1c74dfb7f000b890762f845f2e8b5cf packages/zql/src/planner/planner-constraint.test.ts
 4054553b209ae7f63d385aeecdc95e1af24e06bc packages/zql/src/planner/planner-debug.test.ts

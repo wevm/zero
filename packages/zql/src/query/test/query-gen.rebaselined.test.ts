@@ -4,7 +4,8 @@
 // of internals, so it stays out of this repository. This copy differs from it
 // only in this header and in those snapshots, regenerated after upstream
 // c9d1b15fc ("synced aggregates") and effd2da27 ("distinct() for top-level
-// queries") gave every AST `aggregate` and `groupBy` keys. See
+// queries") gave every AST `aggregate` and `groupBy` keys, and d3d383f5d
+// ("keep the order of a query's conditions") stopped sorting conditions. See
 // tools/restored-tests/README.md.
 import {en, Faker, generateMersenne53Randomizer} from '@faker-js/faker';
 import {describe, expect, test} from 'vitest';
@@ -86,13 +87,13 @@ test('stable generation', () => {
               "conditions": [
                 {
                   "left": {
-                    "name": "disk",
+                    "name": "petticoat",
                     "type": "column",
                   },
-                  "op": "<=",
+                  "op": ">",
                   "right": {
                     "type": "literal",
-                    "value": 283088937894669,
+                    "value": 2928990975813516,
                   },
                   "type": "simple",
                 },
@@ -113,22 +114,22 @@ test('stable generation', () => {
                     "name": "petticoat",
                     "type": "column",
                   },
-                  "op": ">",
+                  "op": "IS",
                   "right": {
                     "type": "literal",
-                    "value": 2928990975813516,
+                    "value": 0.49379559636439074,
                   },
                   "type": "simple",
                 },
                 {
                   "left": {
-                    "name": "petticoat",
+                    "name": "disk",
                     "type": "column",
                   },
-                  "op": "IS",
+                  "op": "<=",
                   "right": {
                     "type": "literal",
-                    "value": 0.49379559636439074,
+                    "value": 283088937894669,
                   },
                   "type": "simple",
                 },
@@ -144,30 +145,6 @@ test('stable generation', () => {
       "table": "negotiation",
       "where": {
         "conditions": [
-          {
-            "left": {
-              "name": "archaeology",
-              "type": "column",
-            },
-            "op": "<",
-            "right": {
-              "type": "literal",
-              "value": 6559189752506948,
-            },
-            "type": "simple",
-          },
-          {
-            "left": {
-              "name": "schnitzel",
-              "type": "column",
-            },
-            "op": ">",
-            "right": {
-              "type": "literal",
-              "value": 4408598537602987,
-            },
-            "type": "simple",
-          },
           {
             "flip": undefined,
             "op": "NOT EXISTS",
@@ -194,18 +171,6 @@ test('stable generation', () => {
                 "table": "cleaner",
                 "where": {
                   "conditions": [
-                    {
-                      "left": {
-                        "name": "disk",
-                        "type": "column",
-                      },
-                      "op": ">",
-                      "right": {
-                        "type": "literal",
-                        "value": 5490467414740416,
-                      },
-                      "type": "simple",
-                    },
                     {
                       "flip": undefined,
                       "op": "EXISTS",
@@ -237,18 +202,6 @@ test('stable generation', () => {
                                   "name": "disk",
                                   "type": "column",
                                 },
-                                "op": "<",
-                                "right": {
-                                  "type": "literal",
-                                  "value": 8492975582368892,
-                                },
-                                "type": "simple",
-                              },
-                              {
-                                "left": {
-                                  "name": "disk",
-                                  "type": "column",
-                                },
                                 "op": "IS",
                                 "right": {
                                   "type": "literal",
@@ -265,6 +218,18 @@ test('stable generation', () => {
                                 "right": {
                                   "type": "literal",
                                   "value": "undique absconditus dolorem",
+                                },
+                                "type": "simple",
+                              },
+                              {
+                                "left": {
+                                  "name": "disk",
+                                  "type": "column",
+                                },
+                                "op": "<",
+                                "right": {
+                                  "type": "literal",
+                                  "value": 8492975582368892,
                                 },
                                 "type": "simple",
                               },
@@ -289,6 +254,18 @@ test('stable generation', () => {
                       "scalar": undefined,
                       "type": "correlatedSubquery",
                     },
+                    {
+                      "left": {
+                        "name": "disk",
+                        "type": "column",
+                      },
+                      "op": ">",
+                      "right": {
+                        "type": "literal",
+                        "value": 5490467414740416,
+                      },
+                      "type": "simple",
+                    },
                   ],
                   "type": "and",
                 },
@@ -297,6 +274,30 @@ test('stable generation', () => {
             },
             "scalar": undefined,
             "type": "correlatedSubquery",
+          },
+          {
+            "left": {
+              "name": "schnitzel",
+              "type": "column",
+            },
+            "op": ">",
+            "right": {
+              "type": "literal",
+              "value": 4408598537602987,
+            },
+            "type": "simple",
+          },
+          {
+            "left": {
+              "name": "archaeology",
+              "type": "column",
+            },
+            "op": "<",
+            "right": {
+              "type": "literal",
+              "value": 6559189752506948,
+            },
+            "type": "simple",
           },
         ],
         "type": "and",
