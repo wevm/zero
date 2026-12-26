@@ -1,5 +1,14 @@
 # zero-rust
 
+## 0.6.1
+
+### Patch Changes
+
+- 4381739: A client that another client of the same storage garbage collected while it was away now recovers on its next connect, as upstream Zero now does: the connect fails with `ClientNotFound`, logged as a warning, and `on_client_state_not_found` runs, which by default replaces the client. Before, it connected and asked the server to delete its own state.
+- 95b69b4: A query's conditions now keep the order they were written in, as upstream Zero now does: the client no longer sorts them, and it runs those without a subquery first. A query whose conditions the client used to reorder gets a new hash, so zero-cache treats it as a new query after the upgrade, and two queries that differ only in the order of their conditions are now two queries.
+- 95b69b4: `like` and `ilike` patterns now match as upstream Zero and the replica do: `_` matches one character even outside the Basic Multilingual Plane, so `"a😀b"` is `like` `"a_b"`, and `ilike` lowercases both sides before it matches, so `"İ"` (which lowercases to two characters) is no longer `ilike` `"_"` and `"ς"` is no longer `ilike` `"%Σ%"`. This changes results only for such characters. Synced views show what zero-cache computes, so this changes what a query computes on the client before the server answers it.
+- 95b69b4: An edit to a row whose relationship key stays `null` now reaches views as one edit, as upstream Zero now does, instead of a remove and an add of the row.
+
 ## 0.6.0
 
 ### Minor Changes
