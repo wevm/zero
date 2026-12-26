@@ -1,5 +1,17 @@
 # zero-swift
 
+## 0.10.7
+
+### Patch Changes
+
+- a97122b: A client that another client of the same storage garbage collected while it was away now recovers on its next connect, as upstream Zero now does: the connect fails with `ClientNotFound`, logged as a warning, and `onClientStateNotFound` runs, which by default replaces the client. Before, it connected and asked the server to delete its own state.
+- 4e961d3: A query's conditions now keep the order they were written in, as upstream Zero now does: the client no longer sorts them, and it runs those without a subquery first. A query whose conditions the client used to reorder gets a new hash, so zero-cache treats it as a new query after the upgrade, and two queries that differ only in the order of their conditions are now two queries.
+- 4e961d3: `like` and `ilike` patterns now match as upstream Zero and the replica do: `_` matches one character even outside the Basic Multilingual Plane, so `"a😀b"` is `like` `"a_b"`, and `ilike` lowercases both sides before it matches, so `"İ"` (which lowercases to two characters) is no longer `ilike` `"_"` and `"ς"` is no longer `ilike` `"%Σ%"`. This changes results only for such characters. Synced views show what zero-cache computes, so this changes what a query computes on the client before the server answers it.
+- 4e961d3: An edit to a row whose relationship key stays `null` now reaches views as one edit, as upstream Zero now does, instead of a remove and an add of the row.
+- ce294fe: `VirtualList` no longer moves the rows on screen when rows added above them push them out of the loaded page: the row it held still was among the rows pushed out, so it lost track of how far the rows added above moved them.
+- aab6e19: `VirtualList` no longer stays scrolled past the end of its rows when they get shorter while it lays out: a layout pass that ran out of rounds before it brought the offset back left it there, and the next pass took it for the scroll view's own bounce and kept it until the user scrolled.
+- 67324e9: `VirtualList` no longer keeps scrolling back and forth after a jump that landed short of its row at the end of the rows loaded so far. It lined the row up again from rows the next layout moved, as space above them took up a move, and picked the row it holds still from there, so the space went back and forth with the scroll.
+
 ## 0.10.6
 
 ### Patch Changes
