@@ -4,7 +4,8 @@
 // of internals, so it stays out of this repository. This copy differs from it
 // only in this header and in those snapshots, regenerated after upstream
 // c9d1b15fc ("synced aggregates") and effd2da27 ("distinct() for top-level
-// queries") gave every AST `aggregate` and `groupBy` keys. See
+// queries") gave every AST `aggregate` and `groupBy` keys, and d3d383f5d
+// ("keep the order of a query's conditions") stopped sorting conditions. See
 // tools/restored-tests/README.md.
 import {describe, expect, test} from 'vitest';
 import type {TableSchema} from '../../../zero-types/src/schema.ts';
@@ -562,6 +563,37 @@ describe('completeOrdering', () => {
               "type": "simple",
             },
             {
+              "flip": undefined,
+              "op": "EXISTS",
+              "related": {
+                "aggregate": undefined,
+                "correlation": {
+                  "childField": [
+                    "id",
+                  ],
+                  "parentField": [
+                    "ownerId",
+                  ],
+                },
+                "hidden": undefined,
+                "subquery": {
+                  "aggregate": undefined,
+                  "alias": "zsubq_owner",
+                  "groupBy": undefined,
+                  "limit": undefined,
+                  "orderBy": undefined,
+                  "related": undefined,
+                  "schema": undefined,
+                  "start": undefined,
+                  "table": "user",
+                  "where": undefined,
+                },
+                "system": "client",
+              },
+              "scalar": undefined,
+              "type": "correlatedSubquery",
+            },
+            {
               "conditions": [
                 {
                   "left": {
@@ -609,37 +641,6 @@ describe('completeOrdering', () => {
               ],
               "type": "or",
             },
-            {
-              "flip": undefined,
-              "op": "EXISTS",
-              "related": {
-                "aggregate": undefined,
-                "correlation": {
-                  "childField": [
-                    "id",
-                  ],
-                  "parentField": [
-                    "ownerId",
-                  ],
-                },
-                "hidden": undefined,
-                "subquery": {
-                  "aggregate": undefined,
-                  "alias": "zsubq_owner",
-                  "groupBy": undefined,
-                  "limit": undefined,
-                  "orderBy": undefined,
-                  "related": undefined,
-                  "schema": undefined,
-                  "start": undefined,
-                  "table": "user",
-                  "where": undefined,
-                },
-                "system": "client",
-              },
-              "scalar": undefined,
-              "type": "correlatedSubquery",
-            },
           ],
           "type": "and",
         },
@@ -675,6 +676,42 @@ describe('completeOrdering', () => {
                   "value": "1",
                 },
                 "type": "simple",
+              },
+              {
+                "flip": undefined,
+                "op": "EXISTS",
+                "related": {
+                  "aggregate": undefined,
+                  "correlation": {
+                    "childField": [
+                      "id",
+                    ],
+                    "parentField": [
+                      "ownerId",
+                    ],
+                  },
+                  "hidden": undefined,
+                  "subquery": {
+                    "aggregate": undefined,
+                    "alias": "zsubq_owner",
+                    "groupBy": undefined,
+                    "limit": undefined,
+                    "orderBy": [
+                      [
+                        "id",
+                        "asc",
+                      ],
+                    ],
+                    "related": undefined,
+                    "schema": undefined,
+                    "start": undefined,
+                    "table": "user",
+                    "where": undefined,
+                  },
+                  "system": "client",
+                },
+                "scalar": undefined,
+                "type": "correlatedSubquery",
               },
               {
                 "conditions": [
@@ -728,42 +765,6 @@ describe('completeOrdering', () => {
                   },
                 ],
                 "type": "or",
-              },
-              {
-                "flip": undefined,
-                "op": "EXISTS",
-                "related": {
-                  "aggregate": undefined,
-                  "correlation": {
-                    "childField": [
-                      "id",
-                    ],
-                    "parentField": [
-                      "ownerId",
-                    ],
-                  },
-                  "hidden": undefined,
-                  "subquery": {
-                    "aggregate": undefined,
-                    "alias": "zsubq_owner",
-                    "groupBy": undefined,
-                    "limit": undefined,
-                    "orderBy": [
-                      [
-                        "id",
-                        "asc",
-                      ],
-                    ],
-                    "related": undefined,
-                    "schema": undefined,
-                    "start": undefined,
-                    "table": "user",
-                    "where": undefined,
-                  },
-                  "system": "client",
-                },
-                "scalar": undefined,
-                "type": "correlatedSubquery",
               },
             ],
             "type": "and",

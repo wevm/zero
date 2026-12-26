@@ -1,11 +1,14 @@
 // Re-baselined copy of packages/zql/src/query/query-impl.interning.test.ts from
 // rocicorp/mono 7ebeb2172fc9e621ecfc2f262c4d228b16e9684e (2026-09-26), Apache
-// License 2.0. The original fails against today's zql only on inline snapshots
-// of internals, so it stays out of this repository. This copy differs from it
-// only in this header and in those snapshots, regenerated after upstream
-// c9d1b15fc ("synced aggregates") and effd2da27 ("distinct() for top-level
-// queries") gave every AST `aggregate` and `groupBy` keys. See
-// tools/restored-tests/README.md.
+// License 2.0. The original fails against today's zql, so it stays out of this
+// repository. This copy differs from it in this header; in its inline AST
+// snapshots, regenerated after upstream c9d1b15fc ("synced aggregates") and
+// effd2da27 ("distinct() for top-level queries") gave every AST `aggregate`
+// and `groupBy` keys and d3d383f5d ("keep the order of a query's conditions")
+// stopped sorting conditions; and in four tests that paired
+// `where(a).where(b)` with `where(b).where(a)`. Since d3d383f5d those build
+// different queries, so the tests pair `where(a).limit(5)` with
+// `limit(5).where(a)` instead. See tools/restored-tests/README.md.
 import {beforeEach, expect, test, vi} from 'vitest';
 import * as queryHash from '../../../zero-protocol/src/query-hash-visitor.ts';
 import {defaultFormat} from '../ivm/default-format.ts';
@@ -113,10 +116,11 @@ function freshRoot(alias: string): AnyQuery {
 
 test('paths that build the same query converge once it is hashed', () => {
   const root = freshRoot('converge');
-  const a = root.where('closed', false).where('title', '=', 'x');
-  const b = root.where('title', '=', 'x').where('closed', false);
+  const a = root.where('title', '=', 'x').limit(5);
+  const b = root.limit(5).where('title', '=', 'x');
 
-  // `normalizeAST` sorts conditions, so these two hash the same...
+  // The AST doesn't record whether `where` or `limit` came first, so these
+  // two hash the same...
   expect(asQueryInternals(a).hash()).toBe(asQueryInternals(b).hash());
   // ...but the tree keyed them by path, so they were built as distinct nodes.
   expect(a).not.toBe(b);
@@ -124,8 +128,8 @@ test('paths that build the same query converge once it is hashed', () => {
   // Hashing `b` found `a` in the root's hash index and re-pointed `b`'s
   // transition at it. `b` keeps its identity, since it has been handed out,
   // but the next rebuild along either path yields `a`.
-  expect(root.where('title', '=', 'x').where('closed', false)).toBe(a);
-  expect(root.where('closed', false).where('title', '=', 'x')).toBe(a);
+  expect(root.limit(5).where('title', '=', 'x')).toBe(a);
+  expect(root.where('title', '=', 'x').limit(5)).toBe(a);
 
   // The same for anything else normalization reorders: `related` is sorted.
   const c = root.related('comments').related('labels');
@@ -160,16 +164,12 @@ test('the hash index is scoped by root', () => {
   // scoping is what keeps equal-looking queries against different schemas
   // apart.
   const other = {...schema};
-  const a = issue.where('closed', false).where('title', '=', 'scoped');
-  const b = newQuery(other, 'issue')
-    .where('title', '=', 'scoped')
-    .where('closed', false);
+  const a = issue.where('title', '=', 'scoped').limit(5);
+  const b = newQuery(other, 'issue').limit(5).where('title', '=', 'scoped');
   expect(asQueryInternals(a).hash()).toBe(asQueryInternals(b).hash());
-  expect(
-    newQuery(other, 'issue')
-      .where('title', '=', 'scoped')
-      .where('closed', false),
-  ).toBe(b);
+  expect(newQuery(other, 'issue').limit(5).where('title', '=', 'scoped')).toBe(
+    b,
+  );
   expect(b).not.toBe(a);
 });
 
@@ -179,16 +179,16 @@ test('runnable queries converge per delegate', () => {
   const r1 = newRunnableQuery(d1, schema, 'issue');
   const r2 = newRunnableQuery(d2, schema, 'issue');
 
-  const a = r1.where('closed', false).where('title', '=', 'z');
-  const b = r1.where('title', '=', 'z').where('closed', false);
-  const c = r2.where('title', '=', 'z').where('closed', false);
+  const a = r1.where('title', '=', 'z').limit(5);
+  const b = r1.limit(5).where('title', '=', 'z');
+  const c = r2.limit(5).where('title', '=', 'z');
   for (const q of [a, b, c]) {
     asQueryInternals(q).hash();
   }
-  expect(r1.where('title', '=', 'z').where('closed', false)).toBe(a);
+  expect(r1.limit(5).where('title', '=', 'z')).toBe(a);
   // Same hash, different delegate: a separate root, so a separate index.
   expect(asQueryInternals(c).hash()).toBe(asQueryInternals(a).hash());
-  expect(r2.where('title', '=', 'z').where('closed', false)).toBe(c);
+  expect(r2.limit(5).where('title', '=', 'z')).toBe(c);
   expect(c).not.toBe(a);
 });
 
@@ -213,14 +213,14 @@ test('a redirected path re-points the strong first slot too', () => {
   // The first transition out of a node is held in a field rather than the
   // weak map; `replace` has to cover that slot as well as the map.
   const root = freshRoot('first-slot');
-  const a = root.where('closed', false).where('title', '=', 'f');
-  const via = root.where('title', '=', 'f');
+  const a = root.where('title', '=', 'f').limit(5);
+  const via = root.limit(5);
   // `b` is the first transition out of `via`, so it occupies that slot.
-  const b = via.where('closed', false);
-  expect(via.where('closed', false)).toBe(b);
+  const b = via.where('title', '=', 'f');
+  expect(via.where('title', '=', 'f')).toBe(b);
   asQueryInternals(a).hash();
   asQueryInternals(b).hash();
-  expect(via.where('closed', false)).toBe(a);
+  expect(via.where('title', '=', 'f')).toBe(a);
 });
 
 test('sub-queries handed to callbacks are themselves interned', () => {
@@ -483,18 +483,6 @@ test('interning does not change the AST or format a query produces', () => {
       "where": {
         "conditions": [
           {
-            "left": {
-              "name": "closed",
-              "type": "column",
-            },
-            "op": "=",
-            "right": {
-              "type": "literal",
-              "value": false,
-            },
-            "type": "simple",
-          },
-          {
             "flip": undefined,
             "op": "EXISTS",
             "related": {
@@ -535,6 +523,18 @@ test('interning does not change the AST or format a query produces', () => {
             },
             "scalar": undefined,
             "type": "correlatedSubquery",
+          },
+          {
+            "left": {
+              "name": "closed",
+              "type": "column",
+            },
+            "op": "=",
+            "right": {
+              "type": "literal",
+              "value": false,
+            },
+            "type": "simple",
           },
         ],
         "type": "and",

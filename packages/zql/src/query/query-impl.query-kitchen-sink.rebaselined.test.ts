@@ -5,7 +5,8 @@
 // of internals, so it stays out of this repository. This copy differs from it
 // only in this header and in those snapshots, regenerated after upstream
 // c9d1b15fc ("synced aggregates") and effd2da27 ("distinct() for top-level
-// queries") gave every AST `aggregate` and `groupBy` keys. See
+// queries") gave every AST `aggregate` and `groupBy` keys, and d3d383f5d
+// ("keep the order of a query's conditions") stopped sorting conditions. See
 // tools/restored-tests/README.md.
 import {describe, expect, test} from 'vitest';
 import {must} from '../../../shared/src/must.ts';
@@ -608,18 +609,6 @@ describe('kitchen sink query', () => {
               "conditions": [
                 {
                   "left": {
-                    "name": "closed",
-                    "type": "column",
-                  },
-                  "op": "=",
-                  "right": {
-                    "type": "literal",
-                    "value": false,
-                  },
-                  "type": "simple",
-                },
-                {
-                  "left": {
                     "name": "ownerId",
                     "type": "column",
                   },
@@ -631,6 +620,18 @@ describe('kitchen sink query', () => {
                       "002",
                       "003",
                     ],
+                  },
+                  "type": "simple",
+                },
+                {
+                  "left": {
+                    "name": "closed",
+                    "type": "column",
+                  },
+                  "op": "=",
+                  "right": {
+                    "type": "literal",
+                    "value": false,
                   },
                   "type": "simple",
                 },

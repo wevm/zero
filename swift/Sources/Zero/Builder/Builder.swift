@@ -449,8 +449,14 @@ func applyAnd(
   _ input: any FilterInput, _ conditions: [AST.Condition], _ delegate: any BuilderDelegate,
   _ name: String
 ) throws(PipelineError) -> any FilterInput {
+  // The conditions without subqueries go first, so that a pushed row they
+  // reject never costs a subquery's fetch. Within each group, the conditions
+  // keep the order the query lists them in.
+  let (subqueryConditions, otherConditions) = groupSubqueryConditions(conditions)
   var input = input
-  for c in conditions { input = try applyFilter(input, c, delegate, name) }
+  for c in otherConditions + subqueryConditions {
+    input = try applyFilter(input, c, delegate, name)
+  }
   return input
 }
 

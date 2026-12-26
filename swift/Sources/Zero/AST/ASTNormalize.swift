@@ -1,6 +1,7 @@
 /// AST normalization (`normalizeAST` in `packages/zero-protocol/src/ast.ts`):
-/// `related` sorted by alias, `where` flattened and sorted. Two ASTs that
-/// describe the same query hash the same once normalized.
+/// `related` sorted by alias, `where` flattened. Two ASTs that describe the
+/// same query, with their conditions listed in the same order, hash the same
+/// once normalized.
 extension AST {
   package func normalized() -> AST {
     var ast = self
@@ -59,124 +60,15 @@ extension AST {
       if conditions.count == 1 {
         return conditions[0]
       }
-      conditions = JSSort.sorted(conditions, by: cmpCondition)
+      // Not sorted: the filters test the conditions in this order and stop
+      // at the first that decides the result, so the order the query lists
+      // them in is the order they run in.
       return isAnd ? .and(conditions) : .or(conditions)
-    }
-  }
-
-  // MARK: - Comparators, ported verbatim (including their asymmetries, since
-  // the sort order decides the hash).
-
-  static func typeName(_ c: Condition) -> String {
-    switch c {
-    case .simple: "simple"
-    case .and: "and"
-    case .or: "or"
-    case .correlatedSubquery: "correlatedSubquery"
-    }
-  }
-
-  static func cmpCondition(_ a: Condition, _ b: Condition) -> Int {
-    if case .simple(let aop, let al, let ar) = a {
-      guard case .simple(let bop, let bl, let br) = b else { return -1 }
-      let l = compareValuePosition(al, bl)
-      if l != 0 { return l }
-      let o = StringCompare.utf8(aop.rawValue, bop.rawValue)
-      if o != 0 { return o }
-      return compareValuePosition(ar, br)
-    }
-    if case .simple = b { return 1 }
-
-    if case .correlatedSubquery(let ar, let aop, let af, let asc) = a {
-      guard case .correlatedSubquery(let br, let bop, let bf, let bsc) = b else { return -1 }
-      let r = cmpRelated(ar, br)
-      if r != 0 { return r }
-      let o = StringCompare.utf8(aop.rawValue, bop.rawValue)
-      if o != 0 { return o }
-      let f = cmpOptionalBool(af, bf)
-      if f != 0 { return f }
-      return cmpOptionalBool(asc, bsc)
-    }
-    if case .correlatedSubquery = b { return -1 }
-
-    let t = StringCompare.utf8(typeName(a), typeName(b))
-    if t != 0 { return t }
-    let ac = a.conditions!
-    let bc = b.conditions!
-    for (l, r) in zip(ac, bc) {
-      let v = cmpCondition(l, r)
-      if v != 0 { return v }
-    }
-    return ac.count - bc.count
-  }
-
-  static func valuePositionType(_ v: ValuePosition) -> String {
-    switch v {
-    case .literal: "literal"
-    case .column: "column"
-    case .json: "json"
-    case .static: "static"
-    }
-  }
-
-  static func compareValuePosition(_ a: ValuePosition, _ b: ValuePosition) -> Int {
-    switch (a, b) {
-    case (.literal(let x), .literal(let y)):
-      return cmpLiteralValue(x, y)
-    case (.column(let x), .column(let y)):
-      return StringCompare.utf8(x, y)
-    case (.json(let ac, let ap), .json(let bc, let bp)):
-      let c = StringCompare.utf8(ac, bc)
-      if c != 0 { return c }
-      return cmpLiteralValue(.array(ap.map(\.json)), .array(bp.map(\.json)))
-    case (.static(let aa, let af), .static(let ba, let bf)):
-      let c = StringCompare.utf8(aa.rawValue, ba.rawValue)
-      if c != 0 { return c }
-      return cmpLiteralValue(af.json, bf.json)
-    default:
-      return StringCompare.utf8(valuePositionType(a), valuePositionType(b))
-    }
-  }
-
-  // null < boolean < number < string < array.
-  static func literalValueType(_ v: JSONValue) -> Int {
-    switch v {
-    case .null, .object: 0
-    case .bool: 1
-    case .number: 2
-    case .string: 3
-    case .array: 4
-    }
-  }
-
-  static func cmpLiteralValue(_ a: JSONValue, _ b: JSONValue) -> Int {
-    let t = literalValueType(a) - literalValueType(b)
-    if t != 0 { return t }
-    switch (a, b) {
-    case (.array(let x), .array(let y)):
-      for (l, r) in zip(x, y) {
-        let v = cmpLiteralValue(l, r)
-        if v != 0 { return v }
-      }
-      return x.count - y.count
-    case (.string(let x), .string(let y)):
-      return StringCompare.utf8(x, y)
-    case (.number(let x), .number(let y)):
-      return x < y ? -1 : x > y ? 1 : 0
-    case (.bool(let x), .bool(let y)):
-      return (x ? 1 : 0) - (y ? 1 : 0)
-    default:
-      return 0
     }
   }
 
   static func cmpRelated(_ a: CorrelatedSubquery, _ b: CorrelatedSubquery) -> Int {
     StringCompare.utf8(a.subquery.alias ?? "", b.subquery.alias ?? "")
-  }
-
-  static func cmpOptionalBool(_ a: Bool?, _ b: Bool?) -> Int {
-    func n(_ v: Bool?) -> Int { v == nil ? 0 : v! ? 2 : 1 }
-    return n(a) - n(b)
   }
 }
 

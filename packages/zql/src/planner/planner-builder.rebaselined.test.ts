@@ -1,3 +1,11 @@
+// Re-baselined copy of packages/zql/src/planner/planner-builder.test.ts from
+// rocicorp/mono 7ebeb2172fc9e621ecfc2f262c4d228b16e9684e (2026-09-26), Apache
+// License 2.0. The original fails against today's zql, so it stays out of this
+// repository. This copy differs from it only in this header and in one test,
+// 'multiple joins with mixed flip settings': upstream d3d383f5d ("keep the
+// order of a query's conditions") stopped sorting conditions, so the plan's
+// joins follow the query's order, and the test's three join indices and its
+// comment follow it too. See tools/restored-tests/README.md.
 import {expect, suite, test} from 'vitest';
 import type {AST} from '../../../zero-protocol/src/ast.ts';
 import {asQueryInternals} from '../query/query-internals.ts';
@@ -611,20 +619,20 @@ suite('buildPlanGraph', () => {
 
       expect(plans.plan.joins).toHaveLength(3);
 
-      // The joins are in the order of the normalized AST, which sorts the
-      // EXISTS conditions by alias: comments, likes, posts.
+      // The joins are in the order of the query's EXISTS conditions:
+      // posts, comments, likes.
 
       // comments (flip: false) should be semi and not flippable
-      expect(plans.plan.joins[0].type).toBe('semi');
-      expect(plans.plan.joins[0].isFlippable()).toBe(false);
+      expect(plans.plan.joins[1].type).toBe('semi');
+      expect(plans.plan.joins[1].isFlippable()).toBe(false);
 
       // likes (flip: undefined) should be semi and flippable
-      expect(plans.plan.joins[1].type).toBe('semi');
-      expect(plans.plan.joins[1].isFlippable()).toBe(true);
+      expect(plans.plan.joins[2].type).toBe('semi');
+      expect(plans.plan.joins[2].isFlippable()).toBe(true);
 
       // posts (flip: true) should be flipped and not flippable
-      expect(plans.plan.joins[2].type).toBe('flipped');
-      expect(plans.plan.joins[2].isFlippable()).toBe(false);
+      expect(plans.plan.joins[0].type).toBe('flipped');
+      expect(plans.plan.joins[0].isFlippable()).toBe(false);
     });
 
     test('reset() restores join to initial type', () => {

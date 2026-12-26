@@ -558,8 +558,14 @@ impl Builder<'_> {
         conditions: &[Condition],
         name: &str,
     ) -> Result<Rc<dyn FilterInput>> {
+        // The conditions without subqueries go first, so that a pushed row
+        // they reject never costs a subquery's fetch. Within each group, the
+        // conditions keep the order the query lists them in.
+        let (other, subquery): (Vec<_>, Vec<_>) = conditions
+            .iter()
+            .partition(|c| is_not_and_does_not_contain_subquery(c));
         let mut input = input;
-        for c in conditions {
+        for c in other.into_iter().chain(subquery) {
             input = self.apply_filter(input, c, name)?;
         }
         Ok(input)

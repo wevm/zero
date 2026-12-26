@@ -861,6 +861,23 @@ final class Engine {
       profileID: profileID, debugPerf: log.level == .debug,
       additionalParams: additionalConnectParams ?? [])
     addConnectEvent(attempt, "reading deleted clients")
+    if database.deletedClients.contains(
+      ClientIDPair(clientGroupID: clientGroupID, clientID: clientID))
+    {
+      // Another client's GC collected this one while it was away
+      // (`getDeletedClients`), so its state is gone. Recover as when the
+      // server cannot find it; the server origin logs it at warn.
+      finishAttempt(
+        attempt,
+        .server(
+          .basic(
+            BasicErrorBody(
+              kind: .clientNotFound,
+              message: "Client \(clientID) was garbage collected by another client",
+              origin: .zeroCache))))
+      loop.microtask { [weak self] in self?.clientStateNotFound() }
+      return
+    }
     var deleted = deletedClientsBody()
     addConnectEvent(attempt, "reading desired queries")
     var queriesPatch: OrderedMap<JSKey, UpQueriesPatchOp>? = queryManager.queriesPatch(store: store)

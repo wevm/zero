@@ -95,6 +95,42 @@ import ZeroTesting
     zero.close()
   }
 
+  /// 27a55bbfc: another client's GC collected this client while it was away,
+  /// so its next connect fails with ClientNotFound, logged at warn, and it
+  /// recovers through onClientStateNotFound. Its client ID in another
+  /// client group's deleted clients is not about it.
+  @Test(arguments: [true, false])
+  func aClientCollectedByAnotherClientReloadsOnConnect(ownGroup: Bool) throws {
+    let sockets = MockSocketFactory()
+    let zero = try makeZero(sockets)
+    var notFound = 0
+    zero.engine.onClientStateNotFound = { notFound += 1 }
+    let socket = try connect(sockets)
+    let engine = zero.engine
+    engine.database.apply([
+      .setDeletedClients([
+        ClientIDPair(
+          clientGroupID: ownGroup ? engine.clientGroupID : "other-cg", clientID: engine.clientID)
+      ])
+    ])
+    socket.serverClose(code: 1006)
+    scheduler.runDueTimers()
+    if ownGroup {
+      #expect(sockets.sockets.count == 1)
+      #expect(notFound == 1)
+      #expect(
+        zero.connection.state
+          == .error(reason: "Client \(engine.clientID) was garbage collected by another client"))
+      #expect(levels(startingWith: "Failed to connect") == [.warn])
+      #expect(log.entries.filter { $0.level == .error } == [])
+    } else {
+      #expect(sockets.sockets.count == 2)
+      #expect(notFound == 0)
+      #expect(zero.connection.state.status == .connecting)
+    }
+    zero.close()
+  }
+
   /// 79adc09fb: an auth error while connected (including a push or
   /// transform the API server answered with 401 or 403) is logged at warn,
   /// and nothing is logged as an error.

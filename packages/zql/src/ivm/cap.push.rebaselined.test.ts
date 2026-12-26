@@ -5,7 +5,9 @@
 // header and in those snapshots, regenerated after upstream fd30e6437 ("cheaper
 // single-column state and cache keys") changed Cap's storage keys and 8702aea45
 // ("count Exists children from Cap's state during push") made Cap's fetch pass
-// `countOnly`. See tools/restored-tests/README.md.
+// `countOnly`, and in one assertion on Cap's storage keys, updated after
+// d3d383f5d ("keep the order of a query's conditions") stopped sorting an OR's
+// branches. See tools/restored-tests/README.md.
 import {describe, expect, test} from 'vitest';
 import {testLogConfig} from '../../../otel/src/test-log-config.ts';
 import {createSilentLogContext} from '../../../shared/src/logging-test-utils.ts';
@@ -1563,8 +1565,9 @@ describe('Cap wiring', () => {
   test('non-flipped EXISTS child with OR(exists, exists, exists) still uses Cap at every level', () => {
     // Three non-flipped EXISTS branches in an OR. Asserts every level
     // got a Cap operator. Aliases inside `where` are uniquified
-    // (`_0`/`_1`/`_2`) in the order of the normalized AST, which sorts the
-    // branches of the OR by alias.
+    // (`_0`/`_1`/`_2`) in the order of the normalized AST, which keeps the
+    // branches of the OR in the order the query lists them: issue,
+    // revisions, author.
     const ast = astOf(
       newQuery(testSchema, 'issue').whereExists('comments', c =>
         c.where(({or, exists}) =>
@@ -1574,9 +1577,9 @@ describe('Cap wiring', () => {
     );
 
     expect(capKeysFromBuild(ast)).toEqual([
-      '.zsubq_comments.zsubq_author_0:cap',
-      '.zsubq_comments.zsubq_issue_1:cap',
-      '.zsubq_comments.zsubq_revisions_2:cap',
+      '.zsubq_comments.zsubq_author_2:cap',
+      '.zsubq_comments.zsubq_issue_0:cap',
+      '.zsubq_comments.zsubq_revisions_1:cap',
       '.zsubq_comments:cap',
     ]);
   });

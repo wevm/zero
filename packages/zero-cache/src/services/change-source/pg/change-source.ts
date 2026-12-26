@@ -164,6 +164,8 @@ export class PostgresChangeSource implements ChangeSource {
       max: 3,
       idle_timeout: 60,
       connection: UPSTREAM_SESSION_SETTINGS,
+      role: 'upstream-replication',
+      healthProbe: true,
     });
     this.#upstreamUri = upstreamUri;
     this.#shard = shard;
@@ -1261,10 +1263,10 @@ class ChangeMaker {
         // it at the transaction boundary so that a lingering event (e.g. a
         // `CREATE TABLE` ddlStart) is not misattributed as the context for an
         // unrelated event in a later transaction. Note that this is safe for
-        // the one type of DDL event that spans multiple transactions,
-        // `CREATE INDEX CONCURRENTLY`, because that change is self declaring
-        // in the `ddlUpdate` and does not depend on the value of the preceding
-        // event.
+        // the DDL commands that span multiple transactions,
+        // `CREATE INDEX CONCURRENTLY` and `DROP INDEX CONCURRENTLY`, because
+        // their changes are self declaring in the `ddlUpdate` and do not
+        // depend on the value of the preceding event.
         this.#lastReplicationEvent = undefined;
         this.#populatingNewTable = undefined;
         return [
@@ -1562,10 +1564,9 @@ class ChangeMaker {
    * - create tables
    * - create indexes
    *
-   * In the future the replication logic should be improved to handle this
-   * behavior in SQLite by dropping dependent indexes manually before dropping
-   * columns. This, for example, would be needed to properly support changing
-   * the type of a column that's indexed.
+   * The replicator also drops any replica index that still uses a column
+   * before dropping it, which covers indexes that the schema snapshots leave
+   * out (e.g. partial indexes without pgPartialIndexTriggers).
    */
   #makeSchemaChanges(
     lc: LogContext,

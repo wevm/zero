@@ -502,18 +502,6 @@
           "type": "and",
           "conditions": [
             {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "visibility"
-              },
-              "right": {
-                "type": "literal",
-                "value": "public"
-              }
-            },
-            {
               "type": "correlatedSubquery",
               "related": {
                 "correlation": {
@@ -544,6 +532,18 @@
               },
               "op": "EXISTS",
               "scalar": true
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "visibility"
+              },
+              "right": {
+                "type": "literal",
+                "value": "public"
+              }
             }
           ]
         },
@@ -754,7 +754,7 @@
           ]
         ]
       },
-      "hash": "1okbm3q15ol75f"
+      "hash": "1r6urhy1tkvxk4"
     },
     {
       "name": "issuePreloadV2",
@@ -769,18 +769,6 @@
         "where": {
           "type": "and",
           "conditions": [
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "visibility"
-              },
-              "right": {
-                "type": "literal",
-                "value": "public"
-              }
-            },
             {
               "type": "correlatedSubquery",
               "related": {
@@ -812,6 +800,18 @@
               },
               "op": "EXISTS",
               "scalar": true
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "visibility"
+              },
+              "right": {
+                "type": "literal",
+                "value": "public"
+              }
             }
           ]
         },
@@ -1014,7 +1014,7 @@
           ]
         ]
       },
-      "hash": "0cle4yl00kguqc"
+      "hash": "1adat620sxxnfm"
     },
     {
       "name": "userPref",
@@ -1145,18 +1145,6 @@
           "conditions": [
             {
               "type": "simple",
-              "op": "NOT LIKE",
-              "left": {
-                "type": "column",
-                "name": "login"
-              },
-              "right": {
-                "type": "literal",
-                "value": "rocibot%"
-              }
-            },
-            {
-              "type": "simple",
               "op": "=",
               "left": {
                 "type": "column",
@@ -1166,11 +1154,23 @@
                 "type": "literal",
                 "value": "crew"
               }
+            },
+            {
+              "type": "simple",
+              "op": "NOT LIKE",
+              "left": {
+                "type": "column",
+                "name": "login"
+              },
+              "right": {
+                "type": "literal",
+                "value": "rocibot%"
+              }
             }
           ]
         }
       },
-      "hash": "0v748el0aat6h8"
+      "hash": "07zhnaq1xbjrvd"
     },
     {
       "name": "usersForProject",
@@ -1190,18 +1190,6 @@
           "conditions": [
             {
               "type": "simple",
-              "op": "NOT LIKE",
-              "left": {
-                "type": "column",
-                "name": "login"
-              },
-              "right": {
-                "type": "literal",
-                "value": "rocibot%"
-              }
-            },
-            {
-              "type": "simple",
               "op": "=",
               "left": {
                 "type": "column",
@@ -1211,11 +1199,23 @@
                 "type": "literal",
                 "value": "crew"
               }
+            },
+            {
+              "type": "simple",
+              "op": "NOT LIKE",
+              "left": {
+                "type": "column",
+                "name": "login"
+              },
+              "right": {
+                "type": "literal",
+                "value": "rocibot%"
+              }
             }
           ]
         }
       },
-      "hash": "0v748el0aat6h8"
+      "hash": "07zhnaq1xbjrvd"
     },
     {
       "name": "usersForProject",
@@ -2591,30 +2591,6 @@
           "type": "and",
           "conditions": [
             {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "open"
-              },
-              "right": {
-                "type": "literal",
-                "value": true
-              }
-            },
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "visibility"
-              },
-              "right": {
-                "type": "literal",
-                "value": "public"
-              }
-            },
-            {
               "type": "correlatedSubquery",
               "related": {
                 "correlation": {
@@ -2645,6 +2621,30 @@
               },
               "op": "EXISTS",
               "scalar": true
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "open"
+              },
+              "right": {
+                "type": "literal",
+                "value": true
+              }
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "visibility"
+              },
+              "right": {
+                "type": "literal",
+                "value": "public"
+              }
             }
           ]
         },
@@ -2738,7 +2738,7 @@
           ]
         ]
       },
-      "hash": "0w1uftt0lobwyp"
+      "hash": "0e3l2z919vydow"
     },
     {
       "name": "issueListV2",
@@ -2777,6 +2777,38 @@
           "type": "and",
           "conditions": [
             {
+              "type": "correlatedSubquery",
+              "related": {
+                "correlation": {
+                  "parentField": [
+                    "projectID"
+                  ],
+                  "childField": [
+                    "id"
+                  ]
+                },
+                "subquery": {
+                  "table": "project",
+                  "alias": "zsubq_project",
+                  "where": {
+                    "type": "simple",
+                    "op": "=",
+                    "left": {
+                      "type": "column",
+                      "name": "lowerCaseName"
+                    },
+                    "right": {
+                      "type": "literal",
+                      "value": "zero"
+                    }
+                  }
+                },
+                "system": "client"
+              },
+              "op": "EXISTS",
+              "scalar": true
+            },
+            {
               "type": "simple",
               "op": "=",
               "left": {
@@ -2789,36 +2821,64 @@
               }
             },
             {
-              "type": "correlatedSubquery",
-              "related": {
-                "correlation": {
-                  "parentField": [
-                    "assigneeID"
-                  ],
-                  "childField": [
-                    "id"
-                  ]
-                },
-                "subquery": {
-                  "table": "user",
-                  "alias": "zsubq_assignee",
-                  "where": {
-                    "type": "simple",
-                    "op": "=",
-                    "left": {
-                      "type": "column",
-                      "name": "login"
-                    },
-                    "right": {
-                      "type": "literal",
-                      "value": "crew"
-                    }
+              "type": "or",
+              "conditions": [
+                {
+                  "type": "simple",
+                  "op": "ILIKE",
+                  "left": {
+                    "type": "column",
+                    "name": "title"
+                  },
+                  "right": {
+                    "type": "literal",
+                    "value": "%50\\%\\_off\\%"
                   }
                 },
-                "system": "client"
-              },
-              "op": "EXISTS",
-              "scalar": true
+                {
+                  "type": "simple",
+                  "op": "ILIKE",
+                  "left": {
+                    "type": "column",
+                    "name": "description"
+                  },
+                  "right": {
+                    "type": "literal",
+                    "value": "%50\\%\\_off\\%"
+                  }
+                },
+                {
+                  "type": "correlatedSubquery",
+                  "related": {
+                    "correlation": {
+                      "parentField": [
+                        "id"
+                      ],
+                      "childField": [
+                        "issueID"
+                      ]
+                    },
+                    "subquery": {
+                      "table": "comment",
+                      "alias": "zsubq_comments",
+                      "where": {
+                        "type": "simple",
+                        "op": "ILIKE",
+                        "left": {
+                          "type": "column",
+                          "name": "body"
+                        },
+                        "right": {
+                          "type": "literal",
+                          "value": "%50\\%\\_off\\%"
+                        }
+                      }
+                    },
+                    "system": "client"
+                  },
+                  "op": "EXISTS"
+                }
+              ]
             },
             {
               "type": "correlatedSubquery",
@@ -2997,66 +3057,6 @@
               "op": "EXISTS"
             },
             {
-              "type": "or",
-              "conditions": [
-                {
-                  "type": "simple",
-                  "op": "ILIKE",
-                  "left": {
-                    "type": "column",
-                    "name": "description"
-                  },
-                  "right": {
-                    "type": "literal",
-                    "value": "%50\\%\\_off\\%"
-                  }
-                },
-                {
-                  "type": "simple",
-                  "op": "ILIKE",
-                  "left": {
-                    "type": "column",
-                    "name": "title"
-                  },
-                  "right": {
-                    "type": "literal",
-                    "value": "%50\\%\\_off\\%"
-                  }
-                },
-                {
-                  "type": "correlatedSubquery",
-                  "related": {
-                    "correlation": {
-                      "parentField": [
-                        "id"
-                      ],
-                      "childField": [
-                        "issueID"
-                      ]
-                    },
-                    "subquery": {
-                      "table": "comment",
-                      "alias": "zsubq_comments",
-                      "where": {
-                        "type": "simple",
-                        "op": "ILIKE",
-                        "left": {
-                          "type": "column",
-                          "name": "body"
-                        },
-                        "right": {
-                          "type": "literal",
-                          "value": "%50\\%\\_off\\%"
-                        }
-                      }
-                    },
-                    "system": "client"
-                  },
-                  "op": "EXISTS"
-                }
-              ]
-            },
-            {
               "type": "correlatedSubquery",
               "related": {
                 "correlation": {
@@ -3093,25 +3093,25 @@
               "related": {
                 "correlation": {
                   "parentField": [
-                    "projectID"
+                    "assigneeID"
                   ],
                   "childField": [
                     "id"
                   ]
                 },
                 "subquery": {
-                  "table": "project",
-                  "alias": "zsubq_project",
+                  "table": "user",
+                  "alias": "zsubq_assignee",
                   "where": {
                     "type": "simple",
                     "op": "=",
                     "left": {
                       "type": "column",
-                      "name": "lowerCaseName"
+                      "name": "login"
                     },
                     "right": {
                       "type": "literal",
-                      "value": "zero"
+                      "value": "crew"
                     }
                   }
                 },
@@ -3219,7 +3219,7 @@
           ]
         ]
       },
-      "hash": "04sosk30mpajyi"
+      "hash": "0ln5j9z0lknkqz"
     },
     {
       "name": "issueListV2",
@@ -3249,30 +3249,6 @@
         "where": {
           "type": "and",
           "conditions": [
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "open"
-              },
-              "right": {
-                "type": "literal",
-                "value": true
-              }
-            },
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "visibility"
-              },
-              "right": {
-                "type": "literal",
-                "value": "public"
-              }
-            },
             {
               "type": "correlatedSubquery",
               "related": {
@@ -3304,6 +3280,30 @@
               },
               "op": "EXISTS",
               "scalar": true
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "open"
+              },
+              "right": {
+                "type": "literal",
+                "value": true
+              }
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "visibility"
+              },
+              "right": {
+                "type": "literal",
+                "value": "public"
+              }
             }
           ]
         },
@@ -3396,7 +3396,7 @@
           ]
         ]
       },
-      "hash": "1b5sw4o1vkbsje"
+      "hash": "18muc4305fa2mo"
     },
     {
       "name": "issueListCount",
@@ -3422,30 +3422,6 @@
         "where": {
           "type": "and",
           "conditions": [
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "open"
-              },
-              "right": {
-                "type": "literal",
-                "value": true
-              }
-            },
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "visibility"
-              },
-              "right": {
-                "type": "literal",
-                "value": "public"
-              }
-            },
             {
               "type": "correlatedSubquery",
               "related": {
@@ -3477,6 +3453,30 @@
               },
               "op": "EXISTS",
               "scalar": true
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "open"
+              },
+              "right": {
+                "type": "literal",
+                "value": true
+              }
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "visibility"
+              },
+              "right": {
+                "type": "literal",
+                "value": "public"
+              }
             }
           ]
         },
@@ -3484,7 +3484,7 @@
           "fn": "count"
         }
       },
-      "hash": "1dr1ns00xbry3j"
+      "hash": "07moft814ai0av"
     },
     {
       "name": "issueListCount",
@@ -3515,6 +3515,38 @@
           "type": "and",
           "conditions": [
             {
+              "type": "correlatedSubquery",
+              "related": {
+                "correlation": {
+                  "parentField": [
+                    "projectID"
+                  ],
+                  "childField": [
+                    "id"
+                  ]
+                },
+                "subquery": {
+                  "table": "project",
+                  "alias": "zsubq_project",
+                  "where": {
+                    "type": "simple",
+                    "op": "=",
+                    "left": {
+                      "type": "column",
+                      "name": "lowerCaseName"
+                    },
+                    "right": {
+                      "type": "literal",
+                      "value": "zero"
+                    }
+                  }
+                },
+                "system": "client"
+              },
+              "op": "EXISTS",
+              "scalar": true
+            },
+            {
               "type": "simple",
               "op": "=",
               "left": {
@@ -3527,36 +3559,64 @@
               }
             },
             {
-              "type": "correlatedSubquery",
-              "related": {
-                "correlation": {
-                  "parentField": [
-                    "assigneeID"
-                  ],
-                  "childField": [
-                    "id"
-                  ]
-                },
-                "subquery": {
-                  "table": "user",
-                  "alias": "zsubq_assignee",
-                  "where": {
-                    "type": "simple",
-                    "op": "=",
-                    "left": {
-                      "type": "column",
-                      "name": "login"
-                    },
-                    "right": {
-                      "type": "literal",
-                      "value": "crew"
-                    }
+              "type": "or",
+              "conditions": [
+                {
+                  "type": "simple",
+                  "op": "ILIKE",
+                  "left": {
+                    "type": "column",
+                    "name": "title"
+                  },
+                  "right": {
+                    "type": "literal",
+                    "value": "%50\\%\\_off\\%"
                   }
                 },
-                "system": "client"
-              },
-              "op": "EXISTS",
-              "scalar": true
+                {
+                  "type": "simple",
+                  "op": "ILIKE",
+                  "left": {
+                    "type": "column",
+                    "name": "description"
+                  },
+                  "right": {
+                    "type": "literal",
+                    "value": "%50\\%\\_off\\%"
+                  }
+                },
+                {
+                  "type": "correlatedSubquery",
+                  "related": {
+                    "correlation": {
+                      "parentField": [
+                        "id"
+                      ],
+                      "childField": [
+                        "issueID"
+                      ]
+                    },
+                    "subquery": {
+                      "table": "comment",
+                      "alias": "zsubq_comments",
+                      "where": {
+                        "type": "simple",
+                        "op": "ILIKE",
+                        "left": {
+                          "type": "column",
+                          "name": "body"
+                        },
+                        "right": {
+                          "type": "literal",
+                          "value": "%50\\%\\_off\\%"
+                        }
+                      }
+                    },
+                    "system": "client"
+                  },
+                  "op": "EXISTS"
+                }
+              ]
             },
             {
               "type": "correlatedSubquery",
@@ -3735,66 +3795,6 @@
               "op": "EXISTS"
             },
             {
-              "type": "or",
-              "conditions": [
-                {
-                  "type": "simple",
-                  "op": "ILIKE",
-                  "left": {
-                    "type": "column",
-                    "name": "description"
-                  },
-                  "right": {
-                    "type": "literal",
-                    "value": "%50\\%\\_off\\%"
-                  }
-                },
-                {
-                  "type": "simple",
-                  "op": "ILIKE",
-                  "left": {
-                    "type": "column",
-                    "name": "title"
-                  },
-                  "right": {
-                    "type": "literal",
-                    "value": "%50\\%\\_off\\%"
-                  }
-                },
-                {
-                  "type": "correlatedSubquery",
-                  "related": {
-                    "correlation": {
-                      "parentField": [
-                        "id"
-                      ],
-                      "childField": [
-                        "issueID"
-                      ]
-                    },
-                    "subquery": {
-                      "table": "comment",
-                      "alias": "zsubq_comments",
-                      "where": {
-                        "type": "simple",
-                        "op": "ILIKE",
-                        "left": {
-                          "type": "column",
-                          "name": "body"
-                        },
-                        "right": {
-                          "type": "literal",
-                          "value": "%50\\%\\_off\\%"
-                        }
-                      }
-                    },
-                    "system": "client"
-                  },
-                  "op": "EXISTS"
-                }
-              ]
-            },
-            {
               "type": "correlatedSubquery",
               "related": {
                 "correlation": {
@@ -3831,25 +3831,25 @@
               "related": {
                 "correlation": {
                   "parentField": [
-                    "projectID"
+                    "assigneeID"
                   ],
                   "childField": [
                     "id"
                   ]
                 },
                 "subquery": {
-                  "table": "project",
-                  "alias": "zsubq_project",
+                  "table": "user",
+                  "alias": "zsubq_assignee",
                   "where": {
                     "type": "simple",
                     "op": "=",
                     "left": {
                       "type": "column",
-                      "name": "lowerCaseName"
+                      "name": "login"
                     },
                     "right": {
                       "type": "literal",
-                      "value": "zero"
+                      "value": "crew"
                     }
                   }
                 },
@@ -3864,7 +3864,7 @@
           "fn": "count"
         }
       },
-      "hash": "0ta5n0m0bdljqv"
+      "hash": "0ialkoa08q9uj3"
     },
     {
       "name": "issueListCount",
@@ -3887,30 +3887,6 @@
         "where": {
           "type": "and",
           "conditions": [
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "open"
-              },
-              "right": {
-                "type": "literal",
-                "value": true
-              }
-            },
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "visibility"
-              },
-              "right": {
-                "type": "literal",
-                "value": "public"
-              }
-            },
             {
               "type": "correlatedSubquery",
               "related": {
@@ -3942,6 +3918,30 @@
               },
               "op": "EXISTS",
               "scalar": true
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "open"
+              },
+              "right": {
+                "type": "literal",
+                "value": true
+              }
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "visibility"
+              },
+              "right": {
+                "type": "literal",
+                "value": "public"
+              }
             }
           ]
         },
@@ -3949,7 +3949,7 @@
           "fn": "count"
         }
       },
-      "hash": "1dr1ns00xbry3j"
+      "hash": "07moft814ai0av"
     },
     {
       "name": "issueListCountBefore",
@@ -3981,30 +3981,6 @@
           "type": "and",
           "conditions": [
             {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "open"
-              },
-              "right": {
-                "type": "literal",
-                "value": true
-              }
-            },
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "visibility"
-              },
-              "right": {
-                "type": "literal",
-                "value": "public"
-              }
-            },
-            {
               "type": "correlatedSubquery",
               "related": {
                 "correlation": {
@@ -4035,6 +4011,30 @@
               },
               "op": "EXISTS",
               "scalar": true
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "open"
+              },
+              "right": {
+                "type": "literal",
+                "value": true
+              }
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "visibility"
+              },
+              "right": {
+                "type": "literal",
+                "value": "public"
+              }
             }
           ]
         },
@@ -4060,7 +4060,7 @@
           "fn": "count"
         }
       },
-      "hash": "1aszl271m5z2km"
+      "hash": "0mflodr1lwba2c"
     },
     {
       "name": "issueListCountBefore",
@@ -4096,6 +4096,38 @@
           "type": "and",
           "conditions": [
             {
+              "type": "correlatedSubquery",
+              "related": {
+                "correlation": {
+                  "parentField": [
+                    "projectID"
+                  ],
+                  "childField": [
+                    "id"
+                  ]
+                },
+                "subquery": {
+                  "table": "project",
+                  "alias": "zsubq_project",
+                  "where": {
+                    "type": "simple",
+                    "op": "=",
+                    "left": {
+                      "type": "column",
+                      "name": "lowerCaseName"
+                    },
+                    "right": {
+                      "type": "literal",
+                      "value": "zero"
+                    }
+                  }
+                },
+                "system": "client"
+              },
+              "op": "EXISTS",
+              "scalar": true
+            },
+            {
               "type": "simple",
               "op": "=",
               "left": {
@@ -4108,36 +4140,64 @@
               }
             },
             {
-              "type": "correlatedSubquery",
-              "related": {
-                "correlation": {
-                  "parentField": [
-                    "assigneeID"
-                  ],
-                  "childField": [
-                    "id"
-                  ]
-                },
-                "subquery": {
-                  "table": "user",
-                  "alias": "zsubq_assignee",
-                  "where": {
-                    "type": "simple",
-                    "op": "=",
-                    "left": {
-                      "type": "column",
-                      "name": "login"
-                    },
-                    "right": {
-                      "type": "literal",
-                      "value": "crew"
-                    }
+              "type": "or",
+              "conditions": [
+                {
+                  "type": "simple",
+                  "op": "ILIKE",
+                  "left": {
+                    "type": "column",
+                    "name": "title"
+                  },
+                  "right": {
+                    "type": "literal",
+                    "value": "%50\\%\\_off\\%"
                   }
                 },
-                "system": "client"
-              },
-              "op": "EXISTS",
-              "scalar": true
+                {
+                  "type": "simple",
+                  "op": "ILIKE",
+                  "left": {
+                    "type": "column",
+                    "name": "description"
+                  },
+                  "right": {
+                    "type": "literal",
+                    "value": "%50\\%\\_off\\%"
+                  }
+                },
+                {
+                  "type": "correlatedSubquery",
+                  "related": {
+                    "correlation": {
+                      "parentField": [
+                        "id"
+                      ],
+                      "childField": [
+                        "issueID"
+                      ]
+                    },
+                    "subquery": {
+                      "table": "comment",
+                      "alias": "zsubq_comments",
+                      "where": {
+                        "type": "simple",
+                        "op": "ILIKE",
+                        "left": {
+                          "type": "column",
+                          "name": "body"
+                        },
+                        "right": {
+                          "type": "literal",
+                          "value": "%50\\%\\_off\\%"
+                        }
+                      }
+                    },
+                    "system": "client"
+                  },
+                  "op": "EXISTS"
+                }
+              ]
             },
             {
               "type": "correlatedSubquery",
@@ -4316,66 +4376,6 @@
               "op": "EXISTS"
             },
             {
-              "type": "or",
-              "conditions": [
-                {
-                  "type": "simple",
-                  "op": "ILIKE",
-                  "left": {
-                    "type": "column",
-                    "name": "description"
-                  },
-                  "right": {
-                    "type": "literal",
-                    "value": "%50\\%\\_off\\%"
-                  }
-                },
-                {
-                  "type": "simple",
-                  "op": "ILIKE",
-                  "left": {
-                    "type": "column",
-                    "name": "title"
-                  },
-                  "right": {
-                    "type": "literal",
-                    "value": "%50\\%\\_off\\%"
-                  }
-                },
-                {
-                  "type": "correlatedSubquery",
-                  "related": {
-                    "correlation": {
-                      "parentField": [
-                        "id"
-                      ],
-                      "childField": [
-                        "issueID"
-                      ]
-                    },
-                    "subquery": {
-                      "table": "comment",
-                      "alias": "zsubq_comments",
-                      "where": {
-                        "type": "simple",
-                        "op": "ILIKE",
-                        "left": {
-                          "type": "column",
-                          "name": "body"
-                        },
-                        "right": {
-                          "type": "literal",
-                          "value": "%50\\%\\_off\\%"
-                        }
-                      }
-                    },
-                    "system": "client"
-                  },
-                  "op": "EXISTS"
-                }
-              ]
-            },
-            {
               "type": "correlatedSubquery",
               "related": {
                 "correlation": {
@@ -4412,25 +4412,25 @@
               "related": {
                 "correlation": {
                   "parentField": [
-                    "projectID"
+                    "assigneeID"
                   ],
                   "childField": [
                     "id"
                   ]
                 },
                 "subquery": {
-                  "table": "project",
-                  "alias": "zsubq_project",
+                  "table": "user",
+                  "alias": "zsubq_assignee",
                   "where": {
                     "type": "simple",
                     "op": "=",
                     "left": {
                       "type": "column",
-                      "name": "lowerCaseName"
+                      "name": "login"
                     },
                     "right": {
                       "type": "literal",
-                      "value": "zero"
+                      "value": "crew"
                     }
                   }
                 },
@@ -4463,7 +4463,7 @@
           "fn": "count"
         }
       },
-      "hash": "0fcdaay0jztqd7"
+      "hash": "06n7g2a17242pd"
     },
     {
       "name": "issueListCountBefore",
@@ -4492,30 +4492,6 @@
           "type": "and",
           "conditions": [
             {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "open"
-              },
-              "right": {
-                "type": "literal",
-                "value": true
-              }
-            },
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "visibility"
-              },
-              "right": {
-                "type": "literal",
-                "value": "public"
-              }
-            },
-            {
               "type": "correlatedSubquery",
               "related": {
                 "correlation": {
@@ -4546,6 +4522,30 @@
               },
               "op": "EXISTS",
               "scalar": true
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "open"
+              },
+              "right": {
+                "type": "literal",
+                "value": true
+              }
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "visibility"
+              },
+              "right": {
+                "type": "literal",
+                "value": "public"
+              }
             }
           ]
         },
@@ -4571,7 +4571,7 @@
           "fn": "count"
         }
       },
-      "hash": "1aszl271m5z2km"
+      "hash": "0mflodr1lwba2c"
     },
     {
       "name": "listIssueByID",
@@ -4600,42 +4600,6 @@
           "type": "and",
           "conditions": [
             {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "open"
-              },
-              "right": {
-                "type": "literal",
-                "value": true
-              }
-            },
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "shortID"
-              },
-              "right": {
-                "type": "literal",
-                "value": 12
-              }
-            },
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "visibility"
-              },
-              "right": {
-                "type": "literal",
-                "value": "public"
-              }
-            },
-            {
               "type": "correlatedSubquery",
               "related": {
                 "correlation": {
@@ -4666,6 +4630,42 @@
               },
               "op": "EXISTS",
               "scalar": true
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "open"
+              },
+              "right": {
+                "type": "literal",
+                "value": true
+              }
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "visibility"
+              },
+              "right": {
+                "type": "literal",
+                "value": "public"
+              }
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "shortID"
+              },
+              "right": {
+                "type": "literal",
+                "value": 12
+              }
             }
           ]
         },
@@ -4751,7 +4751,7 @@
           ]
         ]
       },
-      "hash": "1efryej0bxa4cn"
+      "hash": "0dtv38y0tp22ny"
     },
     {
       "name": "listIssueByID",
@@ -4784,16 +4784,36 @@
           "type": "and",
           "conditions": [
             {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "id"
+              "type": "correlatedSubquery",
+              "related": {
+                "correlation": {
+                  "parentField": [
+                    "projectID"
+                  ],
+                  "childField": [
+                    "id"
+                  ]
+                },
+                "subquery": {
+                  "table": "project",
+                  "alias": "zsubq_project",
+                  "where": {
+                    "type": "simple",
+                    "op": "=",
+                    "left": {
+                      "type": "column",
+                      "name": "lowerCaseName"
+                    },
+                    "right": {
+                      "type": "literal",
+                      "value": "zero"
+                    }
+                  }
+                },
+                "system": "client"
               },
-              "right": {
-                "type": "literal",
-                "value": "i-public"
-              }
+              "op": "EXISTS",
+              "scalar": true
             },
             {
               "type": "simple",
@@ -4815,7 +4835,7 @@
                   "op": "ILIKE",
                   "left": {
                     "type": "column",
-                    "name": "description"
+                    "name": "title"
                   },
                   "right": {
                     "type": "literal",
@@ -4827,7 +4847,7 @@
                   "op": "ILIKE",
                   "left": {
                     "type": "column",
-                    "name": "title"
+                    "name": "description"
                   },
                   "right": {
                     "type": "literal",
@@ -4866,70 +4886,6 @@
                   "op": "EXISTS"
                 }
               ]
-            },
-            {
-              "type": "correlatedSubquery",
-              "related": {
-                "correlation": {
-                  "parentField": [
-                    "assigneeID"
-                  ],
-                  "childField": [
-                    "id"
-                  ]
-                },
-                "subquery": {
-                  "table": "user",
-                  "alias": "zsubq_assignee",
-                  "where": {
-                    "type": "simple",
-                    "op": "=",
-                    "left": {
-                      "type": "column",
-                      "name": "login"
-                    },
-                    "right": {
-                      "type": "literal",
-                      "value": "crew"
-                    }
-                  }
-                },
-                "system": "client"
-              },
-              "op": "EXISTS",
-              "scalar": true
-            },
-            {
-              "type": "correlatedSubquery",
-              "related": {
-                "correlation": {
-                  "parentField": [
-                    "creatorID"
-                  ],
-                  "childField": [
-                    "id"
-                  ]
-                },
-                "subquery": {
-                  "table": "user",
-                  "alias": "zsubq_creator",
-                  "where": {
-                    "type": "simple",
-                    "op": "=",
-                    "left": {
-                      "type": "column",
-                      "name": "login"
-                    },
-                    "right": {
-                      "type": "literal",
-                      "value": "alice"
-                    }
-                  }
-                },
-                "system": "client"
-              },
-              "op": "EXISTS",
-              "scalar": true
             },
             {
               "type": "correlatedSubquery",
@@ -5112,25 +5068,25 @@
               "related": {
                 "correlation": {
                   "parentField": [
-                    "projectID"
+                    "creatorID"
                   ],
                   "childField": [
                     "id"
                   ]
                 },
                 "subquery": {
-                  "table": "project",
-                  "alias": "zsubq_project",
+                  "table": "user",
+                  "alias": "zsubq_creator",
                   "where": {
                     "type": "simple",
                     "op": "=",
                     "left": {
                       "type": "column",
-                      "name": "lowerCaseName"
+                      "name": "login"
                     },
                     "right": {
                       "type": "literal",
-                      "value": "zero"
+                      "value": "alice"
                     }
                   }
                 },
@@ -5138,6 +5094,50 @@
               },
               "op": "EXISTS",
               "scalar": true
+            },
+            {
+              "type": "correlatedSubquery",
+              "related": {
+                "correlation": {
+                  "parentField": [
+                    "assigneeID"
+                  ],
+                  "childField": [
+                    "id"
+                  ]
+                },
+                "subquery": {
+                  "table": "user",
+                  "alias": "zsubq_assignee",
+                  "where": {
+                    "type": "simple",
+                    "op": "=",
+                    "left": {
+                      "type": "column",
+                      "name": "login"
+                    },
+                    "right": {
+                      "type": "literal",
+                      "value": "crew"
+                    }
+                  }
+                },
+                "system": "client"
+              },
+              "op": "EXISTS",
+              "scalar": true
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "id"
+              },
+              "right": {
+                "type": "literal",
+                "value": "i-public"
+              }
             }
           ]
         },
@@ -5223,7 +5223,7 @@
           ]
         ]
       },
-      "hash": "1wi06da0be18lb"
+      "hash": "1o1w4ar1mt7fqd"
     },
     {
       "name": "emojiChange",
@@ -5251,6 +5251,37 @@
             {
               "type": "or",
               "conditions": [
+                {
+                  "type": "correlatedSubquery",
+                  "related": {
+                    "correlation": {
+                      "parentField": [
+                        "subjectID"
+                      ],
+                      "childField": [
+                        "id"
+                      ]
+                    },
+                    "subquery": {
+                      "table": "issue",
+                      "alias": "zsubq_issue",
+                      "where": {
+                        "type": "simple",
+                        "op": "=",
+                        "left": {
+                          "type": "column",
+                          "name": "visibility"
+                        },
+                        "right": {
+                          "type": "literal",
+                          "value": "public"
+                        }
+                      }
+                    },
+                    "system": "client"
+                  },
+                  "op": "EXISTS"
+                },
                 {
                   "type": "correlatedSubquery",
                   "related": {
@@ -5300,37 +5331,6 @@
                     "system": "client"
                   },
                   "op": "EXISTS"
-                },
-                {
-                  "type": "correlatedSubquery",
-                  "related": {
-                    "correlation": {
-                      "parentField": [
-                        "subjectID"
-                      ],
-                      "childField": [
-                        "id"
-                      ]
-                    },
-                    "subquery": {
-                      "table": "issue",
-                      "alias": "zsubq_issue",
-                      "where": {
-                        "type": "simple",
-                        "op": "=",
-                        "left": {
-                          "type": "column",
-                          "name": "visibility"
-                        },
-                        "right": {
-                          "type": "literal",
-                          "value": "public"
-                        }
-                      }
-                    },
-                    "system": "client"
-                  },
-                  "op": "EXISTS"
                 }
               ]
             }
@@ -5355,7 +5355,7 @@
           }
         ]
       },
-      "hash": "11hyrzw1n33f2k"
+      "hash": "1po6rwt0h5dvc4"
     },
     {
       "name": "prevNext",
@@ -5485,6 +5485,38 @@
           "type": "and",
           "conditions": [
             {
+              "type": "correlatedSubquery",
+              "related": {
+                "correlation": {
+                  "parentField": [
+                    "projectID"
+                  ],
+                  "childField": [
+                    "id"
+                  ]
+                },
+                "subquery": {
+                  "table": "project",
+                  "alias": "zsubq_project",
+                  "where": {
+                    "type": "simple",
+                    "op": "=",
+                    "left": {
+                      "type": "column",
+                      "name": "lowerCaseName"
+                    },
+                    "right": {
+                      "type": "literal",
+                      "value": "zero"
+                    }
+                  }
+                },
+                "system": "client"
+              },
+              "op": "EXISTS",
+              "scalar": true
+            },
+            {
               "type": "simple",
               "op": "=",
               "left": {
@@ -5497,36 +5529,64 @@
               }
             },
             {
-              "type": "correlatedSubquery",
-              "related": {
-                "correlation": {
-                  "parentField": [
-                    "assigneeID"
-                  ],
-                  "childField": [
-                    "id"
-                  ]
-                },
-                "subquery": {
-                  "table": "user",
-                  "alias": "zsubq_assignee",
-                  "where": {
-                    "type": "simple",
-                    "op": "=",
-                    "left": {
-                      "type": "column",
-                      "name": "login"
-                    },
-                    "right": {
-                      "type": "literal",
-                      "value": "crew"
-                    }
+              "type": "or",
+              "conditions": [
+                {
+                  "type": "simple",
+                  "op": "ILIKE",
+                  "left": {
+                    "type": "column",
+                    "name": "title"
+                  },
+                  "right": {
+                    "type": "literal",
+                    "value": "%50\\%\\_off\\%"
                   }
                 },
-                "system": "client"
-              },
-              "op": "EXISTS",
-              "scalar": true
+                {
+                  "type": "simple",
+                  "op": "ILIKE",
+                  "left": {
+                    "type": "column",
+                    "name": "description"
+                  },
+                  "right": {
+                    "type": "literal",
+                    "value": "%50\\%\\_off\\%"
+                  }
+                },
+                {
+                  "type": "correlatedSubquery",
+                  "related": {
+                    "correlation": {
+                      "parentField": [
+                        "id"
+                      ],
+                      "childField": [
+                        "issueID"
+                      ]
+                    },
+                    "subquery": {
+                      "table": "comment",
+                      "alias": "zsubq_comments",
+                      "where": {
+                        "type": "simple",
+                        "op": "ILIKE",
+                        "left": {
+                          "type": "column",
+                          "name": "body"
+                        },
+                        "right": {
+                          "type": "literal",
+                          "value": "%50\\%\\_off\\%"
+                        }
+                      }
+                    },
+                    "system": "client"
+                  },
+                  "op": "EXISTS"
+                }
+              ]
             },
             {
               "type": "correlatedSubquery",
@@ -5705,66 +5765,6 @@
               "op": "EXISTS"
             },
             {
-              "type": "or",
-              "conditions": [
-                {
-                  "type": "simple",
-                  "op": "ILIKE",
-                  "left": {
-                    "type": "column",
-                    "name": "description"
-                  },
-                  "right": {
-                    "type": "literal",
-                    "value": "%50\\%\\_off\\%"
-                  }
-                },
-                {
-                  "type": "simple",
-                  "op": "ILIKE",
-                  "left": {
-                    "type": "column",
-                    "name": "title"
-                  },
-                  "right": {
-                    "type": "literal",
-                    "value": "%50\\%\\_off\\%"
-                  }
-                },
-                {
-                  "type": "correlatedSubquery",
-                  "related": {
-                    "correlation": {
-                      "parentField": [
-                        "id"
-                      ],
-                      "childField": [
-                        "issueID"
-                      ]
-                    },
-                    "subquery": {
-                      "table": "comment",
-                      "alias": "zsubq_comments",
-                      "where": {
-                        "type": "simple",
-                        "op": "ILIKE",
-                        "left": {
-                          "type": "column",
-                          "name": "body"
-                        },
-                        "right": {
-                          "type": "literal",
-                          "value": "%50\\%\\_off\\%"
-                        }
-                      }
-                    },
-                    "system": "client"
-                  },
-                  "op": "EXISTS"
-                }
-              ]
-            },
-            {
               "type": "correlatedSubquery",
               "related": {
                 "correlation": {
@@ -5801,25 +5801,25 @@
               "related": {
                 "correlation": {
                   "parentField": [
-                    "projectID"
+                    "assigneeID"
                   ],
                   "childField": [
                     "id"
                   ]
                 },
                 "subquery": {
-                  "table": "project",
-                  "alias": "zsubq_project",
+                  "table": "user",
+                  "alias": "zsubq_assignee",
                   "where": {
                     "type": "simple",
                     "op": "=",
                     "left": {
                       "type": "column",
-                      "name": "lowerCaseName"
+                      "name": "login"
                     },
                     "right": {
                       "type": "literal",
-                      "value": "zero"
+                      "value": "crew"
                     }
                   }
                 },
@@ -5920,7 +5920,7 @@
           ]
         ]
       },
-      "hash": "149q16o0y9zdqy"
+      "hash": "0si5ii615e71mz"
     },
     {
       "name": "issueList",
@@ -5947,30 +5947,6 @@
         "where": {
           "type": "and",
           "conditions": [
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "open"
-              },
-              "right": {
-                "type": "literal",
-                "value": true
-              }
-            },
-            {
-              "type": "simple",
-              "op": "=",
-              "left": {
-                "type": "column",
-                "name": "visibility"
-              },
-              "right": {
-                "type": "literal",
-                "value": "public"
-              }
-            },
             {
               "type": "correlatedSubquery",
               "related": {
@@ -6002,6 +5978,30 @@
               },
               "op": "EXISTS",
               "scalar": true
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "open"
+              },
+              "right": {
+                "type": "literal",
+                "value": true
+              }
+            },
+            {
+              "type": "simple",
+              "op": "=",
+              "left": {
+                "type": "column",
+                "name": "visibility"
+              },
+              "right": {
+                "type": "literal",
+                "value": "public"
+              }
             }
           ]
         },
@@ -6095,7 +6095,7 @@
           ]
         ]
       },
-      "hash": "0ufqgt20nan77y"
+      "hash": "1w5yrw51eygif7"
     },
     {
       "name": "userPicker",
@@ -6141,18 +6141,6 @@
           "conditions": [
             {
               "type": "simple",
-              "op": "NOT LIKE",
-              "left": {
-                "type": "column",
-                "name": "login"
-              },
-              "right": {
-                "type": "literal",
-                "value": "rocibot%"
-              }
-            },
-            {
-              "type": "simple",
               "op": "=",
               "left": {
                 "type": "column",
@@ -6162,11 +6150,23 @@
                 "type": "literal",
                 "value": "crew"
               }
+            },
+            {
+              "type": "simple",
+              "op": "NOT LIKE",
+              "left": {
+                "type": "column",
+                "name": "login"
+              },
+              "right": {
+                "type": "literal",
+                "value": "rocibot%"
+              }
             }
           ]
         }
       },
-      "hash": "0v748el0aat6h8"
+      "hash": "07zhnaq1xbjrvd"
     },
     {
       "name": "userPicker",
