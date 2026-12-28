@@ -25,13 +25,14 @@ conflict there.
 On `main`, `.github/workflows/swift-release.yml` keeps a "Version Packages" pull
 request open with the pending version and changelog. Merging it sets the
 version in `packages/zero-swift-cli/package.json` and `swift/VERSION`, and the
-workflow then publishes the npm package and tags the SwiftPM mirror after
-approval in the `swift-release` environment. The same PR versions the Rust
-client: it sets the version in `packages/zero-rust-cli/package.json`,
+workflow then publishes the npm package and tags the SwiftPM mirror from the
+`swift-release` environment, which limits it to `main`. The same PR versions the
+Rust client: it sets the version in `packages/zero-rust-cli/package.json`,
 `rust/Cargo.toml`, and `rust/Cargo.lock`, and `.github/workflows/rust-release.yml`
 then publishes the mirror (`wevm/zero-rust`), `zero-client` on crates.io, and
-the `zero-rust` CLI on npm from the `rust-release` environment, which limits it to `main`. Merging the
-PR is the release gate; the environment has no required reviewers.
+the `zero-rust` CLI on npm from the `rust-release` environment, which limits it
+to `main` too. Merging the PR is the release gate: neither environment has
+required reviewers, so both publish without an approval step.
 
 A change that breaks the Swift package's public API, so that an app building
 against the last release no longer compiles, needs a `minor` changeset while
