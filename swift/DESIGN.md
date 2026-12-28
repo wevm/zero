@@ -69,7 +69,7 @@ apps/zbugs-swift/           dogfood app (iOS + macOS)
 ### Versioning and releases
 
 - Independent semver starting at `0.1.0`. `1.0` once zbugs dogfooding shows the API is stable.
-- Changesets version both (see `.changeset/README.md`): a change to either adds a changeset for `zero-swift`. `swift-release.yml` keeps a version PR open, and `pnpm --filter zero-swift version-packages` writes the CLI's version to `swift/VERSION`. Once that PR merges, the workflow pushes the subtree split to the mirror, tags it, and publishes the CLI to npm, after approval in the `swift-release` environment.
+- Changesets version both (see `.changeset/README.md`): a change to either adds a changeset for `zero-swift`. `swift-release.yml` keeps a version PR open, and `pnpm --filter zero-swift version-packages` writes the CLI's version to `swift/VERSION`. Once that PR merges, the workflow pushes the subtree split to the mirror, tags it, and publishes the CLI to npm from the `swift-release` environment. That environment only limits publishing to `main` and has no required reviewers, so merging the PR is the release gate.
 - The README carries a compatibility table: Swift version → sync protocol version → minimum `zero-cache` version → the Zero JS release whose vectors it passes.
 
 ### Fork hygiene and CI policy

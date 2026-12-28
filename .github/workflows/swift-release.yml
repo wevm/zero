@@ -6,14 +6,17 @@ name: Swift Release
 #
 # On each push to main:
 # - With pending changesets, opens or updates the "Version Packages" PR.
-# - Otherwise, if the version in swift/VERSION isn't released yet, after
-#   approval in the swift-release environment:
+# - Otherwise, if the version in swift/VERSION isn't released yet (that is,
+#   once the Version Packages PR merges, which is the release gate):
 #   - publishes swift/ to the SwiftPM mirror (wevm/zero-swift), tags the
 #     version there, and creates a GitHub release from the version's section
 #     of packages/zero-swift-cli/CHANGELOG.md. SwiftPM needs Package.swift at
 #     a repository root and clones whole repositories, so consumers install
 #     from the mirror.
 #   - publishes the zero-swift CLI to npm with trusted publishing.
+# Both publish jobs run in the swift-release environment, whose only rule
+# limits them to main. It has no required reviewers, so they publish without
+# an approval step.
 # Each step is skipped when its release already exists, so a failed run can be
 # rerun.
 
